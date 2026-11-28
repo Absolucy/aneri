@@ -16,3 +16,4 @@ aneri-core = { path = "../core" }
 chrono = "0.4"
 meowtonin = { workspace = true }
 time = { version = "0.3", features = ["formatting", "macros"] }
+gnu2-tls = "0.1"

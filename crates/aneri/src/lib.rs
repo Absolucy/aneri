@@ -32,6 +32,8 @@ pub use aneri_sql;
 pub use aneri_time;
 #[cfg(feature = "util")]
 pub use aneri_util;
+#[cfg(feature = "websocket")]
+pub use aneri_websocket;
 
 use meowtonin::byond_fn;
 
@@ -50,14 +52,18 @@ pub fn cleanup() {
 	aneri_time::cleanup();
 	#[cfg(feature = "util")]
 	aneri_util::cleanup();
-	#[cfg(any(feature = "http", feature = "sql"))]
+	#[cfg(any(feature = "http", feature = "sql", feature = "websocket"))]
 	{
 		aneri_core::job::cancel_all();
 		#[cfg(feature = "http")]
 		aneri_http::cleanup();
+		#[cfg(feature = "websocket")]
+		aneri_websocket::cleanup();
 		#[cfg(feature = "sql")]
 		aneri_sql::cleanup();
 		aneri_core::runtime::shutdown();
+		#[cfg(feature = "sql")]
+		aneri_sql::clear_finished();
 	}
 }
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+use crate::batch;
 use mysql_async::{
 	BinaryProtocol, Column as RawColumn, Params, Pool, QueryResult, Value, consts::ColumnType,
 	prelude::Queryable,
@@ -6,13 +7,18 @@ use mysql_async::{
 use std::time::Duration;
 
 const MAX_RESULT_SIZE: usize = 64 * 1024 * 1024;
-const UNCACHED_SQL_LEN: usize = 2048;
+pub(crate) const UNCACHED_SQL_LEN: usize = 2048;
 const BINARY_CHARSET: u16 = 63;
 
 pub(crate) struct Request {
 	pub sql: String,
-	pub params: Vec<Value>,
+	pub arguments: Arguments,
 	pub timeout: Option<Duration>,
+}
+
+pub(crate) enum Arguments {
+	One(Vec<Value>),
+	Many(Vec<Vec<Value>>),
 }
 
 #[derive(Clone, Copy)]
@@ -94,8 +100,13 @@ pub(crate) async fn run_pooled(pool: Pool, request: Request) -> Outcome {
 		if request.sql.is_empty() {
 			return Ok(Output::default());
 		}
-		let mut conn = pool.get_conn().await?;
-		run_on(&mut conn, request.sql, request.params).await
+		match request.arguments {
+			Arguments::One(params) => {
+				let mut conn = pool.get_conn().await?;
+				run_on(&mut conn, request.sql, params).await
+			}
+			Arguments::Many(sets) => batch::run_pooled(pool, request.sql, sets).await,
+		}
 	})
 	.await
 }

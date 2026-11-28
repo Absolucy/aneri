@@ -56,7 +56,7 @@ dependencies = [
 
 [[package]]
 name = "aneri"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aneri-audio",
  "aneri-core",
@@ -74,6 +74,7 @@ dependencies = [
  "aneri-sql",
  "aneri-time",
  "aneri-util",
+ "aneri-websocket",
  "bosion",
  "const_format",
  "meowtonin",
@@ -81,7 +82,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-audio"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "meowtonin",
  "symphonia",
@@ -89,7 +90,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "meowtonin",
  "parking_lot 0.13.0",
@@ -100,7 +101,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-crypto"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "blake3",
  "crc32c",
@@ -119,7 +120,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-dmi"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "image",
  "meowtonin",
@@ -128,7 +129,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-encode"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "data-encoding",
  "faster-hex 1.0.0",
@@ -139,14 +140,14 @@ dependencies = [
 
 [[package]]
 name = "aneri-file"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "meowtonin",
 ]
 
 [[package]]
 name = "aneri-git"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "gix 0.90.0",
@@ -155,7 +156,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-http"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aneri-core",
  "meowtonin",
@@ -168,7 +169,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-logger"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "crossbeam-channel",
  "meowtonin",
@@ -181,7 +182,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-noise"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fastnoise-lite",
  "meowtonin",
@@ -192,7 +193,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-rand"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aneri-core",
  "meowtonin",
@@ -203,7 +204,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-regex"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aneri-core",
  "lru 0.16.4",
@@ -216,36 +217,39 @@ dependencies = [
 
 [[package]]
 name = "aneri-sort"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "meowtonin",
 ]
 
 [[package]]
 name = "aneri-sql"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aneri-core",
  "meowtonin",
  "mysql_async",
  "mysql_common",
+ "parking_lot 0.13.0",
+ "rustc-hash",
  "rustls",
  "tokio",
 ]
 
 [[package]]
 name = "aneri-time"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aneri-core",
  "chrono",
+ "gnu2-tls",
  "meowtonin",
  "time",
 ]
 
 [[package]]
 name = "aneri-util"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cuid2",
  "deunicode",
@@ -255,6 +259,21 @@ dependencies = [
  "strsim",
  "toml",
  "uuid",
+]
+
+[[package]]
+name = "aneri-websocket"
+version = "0.1.1"
+dependencies = [
+ "aneri-core",
+ "futures-util",
+ "meowtonin",
+ "parking_lot 0.13.0",
+ "rustc-hash",
+ "rustls",
+ "tokio",
+ "tokio-tungstenite",
+ "webpki-roots 1.0.12",
 ]
 
 [[package]]
@@ -2371,6 +2390,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "gnu2-tls"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e0d5e61cfc6bad844985949ef409b32768a3a7d793ac6c5222773522dcde6e75"
+dependencies = [
+ "gnu2-tls-macros",
+]
+
+[[package]]
+name = "gnu2-tls-macros"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "113d58eb053478991521fe5e2376fd3bcae2299460e23fa0605d7b5c69db5c0c"
+
+[[package]]
 name = "h2"
 version = "0.4.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3137,7 +3171,7 @@ dependencies = [
  "tokio-util",
  "twox-hash",
  "url",
- "webpki-roots",
+ "webpki-roots 1.0.12",
 ]
 
 [[package]]
@@ -4268,7 +4302,19 @@ dependencies = [
  "mio",
  "pin-project-lite",
  "socket2",
+ "tokio-macros",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "tokio-macros"
+version = "2.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -4279,6 +4325,22 @@ checksum = "c9cc2678c2cdd569ef8215e2afd7954ada2ae20b4fdd2c5fe6139a3b02d105db"
 dependencies = [
  "rustls",
  "tokio",
+]
+
+[[package]]
+name = "tokio-tungstenite"
+version = "0.30.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "17a073bfed563fa236697a068031408a93cd9522e08abf9933ead3e73411bd71"
+dependencies = [
+ "futures-util",
+ "log",
+ "rustls",
+ "rustls-pki-types",
+ "tokio",
+ "tokio-rustls",
+ "tungstenite",
+ "webpki-roots 0.26.11",
 ]
 
 [[package]]
@@ -4421,6 +4483,24 @@ name = "try-lock"
 version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
+
+[[package]]
+name = "tungstenite"
+version = "0.30.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e48ac77174b19c110a50ab2128b24215ac9cb40e0e12e093fb602d175c569d22"
+dependencies = [
+ "bytes",
+ "data-encoding",
+ "http",
+ "httparse",
+ "log",
+ "rand",
+ "rustls",
+ "rustls-pki-types",
+ "sha1 0.11.0",
+ "thiserror",
+]
 
 [[package]]
 name = "twox-hash"
@@ -4650,6 +4730,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "293198dcebfb821155b5092ab94b5a82ff180eddd7241df3bd6e66a4ffd1a585"
 dependencies = [
  "rustls-pki-types",
+]
+
+[[package]]
+name = "webpki-roots"
+version = "0.26.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "521bc38abb08001b01866da9f51eb7c5d647a19260e00054a8c7fd5f9e57f7a9"
+dependencies = [
+ "webpki-roots 1.0.12",
 ]
 
 [[package]]

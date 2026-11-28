@@ -1,0 +1,23 @@
+[package]
+name = "aneri-websocket"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+aneri-core = { path = "../core", features = ["runtime"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+meowtonin = { workspace = true }
+parking_lot = { workspace = true }
+rustc-hash = { workspace = true }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tokio = { version = "1", features = ["fs", "macros", "sync", "time"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
+webpki-roots = "1"

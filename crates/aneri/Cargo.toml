@@ -31,6 +31,7 @@ aneri-sort = { path = "../sort", optional = true }
 aneri-sql = { path = "../sql", optional = true }
 aneri-time = { path = "../time", optional = true }
 aneri-util = { path = "../util", optional = true }
+aneri-websocket = { path = "../websocket", optional = true }
 meowtonin = { workspace = true }
 const_format = "0.2"
 
@@ -38,9 +39,9 @@ const_format = "0.2"
 bosion = "1"
 
 [features]
-default = ["audio", "crypto", "dmi", "encode", "file", "git", "http", "logger", "noise", "rand", "regex", "sql", "time", "util"]
+default = ["audio", "crypto", "dmi", "encode", "file", "git", "http", "logger", "noise", "rand", "regex", "sql", "time", "util", "websocket"]
 # sub-crates
-all = ["audio", "crypto", "dmi", "encode", "file", "git", "http", "logger", "noise", "rand", "regex", "sql", "time", "util"]
+all = ["audio", "crypto", "dmi", "encode", "file", "git", "http", "logger", "noise", "rand", "regex", "sql", "time", "util", "websocket"]
 audio = ["aneri-audio"]
 crypto = ["aneri-crypto"]
 dmi = ["aneri-dmi"]
@@ -55,5 +56,6 @@ regex = ["aneri-regex"]
 sql = ["aneri-sql", "aneri-core/runtime"]
 time = ["aneri-time"]
 util = ["aneri-util"]
+websocket = ["aneri-websocket", "aneri-core/runtime"]
 # modules that aren't ready or working yet
 sort = ["aneri-sort"]

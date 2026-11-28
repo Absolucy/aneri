@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 use crate::{
-	query::{self, Failure, Outcome, Output, Request},
+	batch,
+	query::{self, Arguments, Failure, Outcome, Output, Request},
 	report::{Forgotten, Report},
 };
 use aneri_core::ByondSlotMap;
@@ -120,13 +121,16 @@ async fn statement(state: &mut State, request: Result<Request, Failure>) -> Outc
 		Err(first) => return Err(first.clone()),
 	};
 	let outcome = match request {
-		Ok(request) => {
-			query::limit(
-				request.timeout,
-				query::run_on(transaction, request.sql, request.params),
-			)
-			.await
-		}
+		Ok(Request {
+			sql,
+			arguments: Arguments::One(params),
+			timeout,
+		}) => query::limit(timeout, query::run_on(transaction, sql, params)).await,
+		Ok(Request {
+			sql,
+			arguments: Arguments::Many(sets),
+			timeout,
+		}) => query::limit(timeout, batch::run(transaction, sql, sets)).await,
 		Err(failure) => Err(failure),
 	};
 	let Err(failure) = &outcome else {

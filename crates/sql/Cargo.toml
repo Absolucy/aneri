@@ -16,6 +16,8 @@ aneri-core = { path = "../core", features = ["runtime"] }
 meowtonin = { workspace = true }
 mysql_async = { version = "0.37", default-features = false, features = ["minimal-rust"] }
 mysql_common = { version = "0.37", default-features = false }
+parking_lot = { workspace = true }
+rustc-hash = { workspace = true }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
 tokio = { version = "1", features = ["sync", "time"] }
 

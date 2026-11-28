@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-use chrono::{FixedOffset, Local, Utc};
+use chrono::{FixedOffset, Local, Offset, Utc};
 use meowtonin::byond_fn;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::{
+	cell::Cell,
+	time::{Instant, SystemTime, UNIX_EPOCH},
+};
 use time::{OffsetDateTime, format_description::BorrowedFormatItem};
 
 /*
@@ -68,6 +71,23 @@ pub fn human_readable_timestamp() -> String {
 		.unwrap_or_else(|_| unreachable!("invalid formatter?"))
 }
 
+#[gnu2_tls::gnu2_tls]
+static LOCAL_OFFSET: Cell<Option<(FixedOffset, Instant)>> = const { Cell::new(None) };
+
+// stupid bullshit to work around a chrono bug that causes it to reload /etc/localtime constantly
+fn local_offset() -> FixedOffset {
+	LOCAL_OFFSET.with(|cache| {
+		if let Some((offset, at)) = cache.get()
+			&& at.elapsed().as_secs() < 60
+		{
+			return offset;
+		}
+		let offset = Local::now().offset().fix();
+		cache.set(Some((offset, Instant::now())));
+		offset
+	})
+}
+
 /// The current time, formatted with a strftime-style string,
 /// like `%Y-%m-%d %H:%M`.
 /// Returns null if `offset` is out of range.
@@ -80,16 +100,14 @@ pub fn format_timestamp(
 	/// Null uses the server's own time zone.
 	offset: Option<i32>,
 ) -> Option<String> {
-	match offset {
-		Some(offset) => {
-			let timezone = FixedOffset::east_opt(offset * 3600)?;
-			Some(
-				Utc::now()
-					.with_timezone(&timezone)
-					.format(&format)
-					.to_string(),
-			)
-		}
-		None => Some(Local::now().format(&format).to_string()),
-	}
+	let timezone = match offset {
+		Some(offset) => FixedOffset::east_opt(offset * 3600)?,
+		None => local_offset(),
+	};
+	Some(
+		Utc::now()
+			.with_timezone(&timezone)
+			.format(&format)
+			.to_string(),
+	)
 }

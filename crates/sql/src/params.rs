@@ -19,6 +19,43 @@ pub(crate) fn bind(sql: String, arguments: &ByondValue) -> Result<(String, Vec<V
 	Ok((query, values))
 }
 
+pub(crate) fn bind_sets(
+	sql: String,
+	argument_sets: &ByondValue,
+) -> Result<(String, Vec<Vec<Value>>), Failure> {
+	if !argument_sets.is_list() {
+		return Err(Failure::new("argument sets must be a list of lists"));
+	}
+	let sets = argument_sets
+		.read_list()
+		.map_err(|err| Failure::new(err.to_string()))?;
+	if sets.is_empty() {
+		return Ok((String::new(), Vec::new()));
+	}
+	let parsed = ParsedNamedParams::parse(sql.as_bytes())
+		.map_err(|_| Failure::new("the query mixes ? and :name placeholders, use only one kind"))?;
+	let values = sets
+		.iter()
+		.enumerate()
+		.map(|(index, arguments)| {
+			let values = if parsed.params().is_empty() {
+				positional(arguments)
+			} else {
+				named(parsed.params(), arguments)
+			};
+			values.map_err(|failure| {
+				Failure::new(format!("argument set {}: {}", index + 1, failure.message))
+			})
+		})
+		.collect::<Result<Vec<_>, Failure>>()?;
+	let query = if parsed.params().is_empty() {
+		None
+	} else {
+		Some(String::from_utf8_lossy(parsed.query()).into_owned())
+	};
+	Ok((query.unwrap_or(sql), values))
+}
+
 fn positional(arguments: &ByondValue) -> Result<Vec<Value>, Failure> {
 	if arguments.is_null() {
 		return Ok(Vec::new());

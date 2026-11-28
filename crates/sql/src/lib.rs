@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 #![allow(clippy::too_many_arguments)]
+mod batch;
 mod insert;
 mod params;
 mod pool;
@@ -12,7 +13,7 @@ use aneri_core::{ByondSlotKey, job, runtime};
 use meowtonin::{ByondError, ByondResult, ByondValue, byond_fn};
 use mysql_async::Pool;
 use pool::POOLS;
-use query::{Failure, Request};
+use query::{Arguments, Failure, Request};
 use report::{Forgotten, Report};
 use std::{path::PathBuf, time::Duration};
 use tokio::sync::mpsc::UnboundedSender;
@@ -171,7 +172,34 @@ pub fn sql_execute(
 	let mode = Mode::from_number(mode)?;
 	let request = params::bind(sql, &arguments).map(|(sql, params)| Request {
 		sql,
-		params,
+		arguments: Arguments::One(params),
+		timeout: query::seconds(timeout),
+	});
+	dispatch(mode, Target::find(pool, transaction), request)
+}
+
+/// Runs one statement once for each argument set.
+/// Takes the same modes as `aneri_raw_sql_execute`.
+/// Either every set is applied or none is: on a pool it runs in its own transaction.
+/// Only INSERT, UPDATE, DELETE and REPLACE work, and no rows come back.
+#[byond_fn(name = "aneri_raw_sql_batch")]
+pub fn sql_batch(
+	/// Same as `aneri_raw_sql_execute`.
+	mode: u8,
+	pool: Option<ByondSlotKey>,
+	/// Used instead of `pool` when set.
+	transaction: Option<ByondSlotKey>,
+	sql: String,
+	/// A list of argument lists, each like `aneri_raw_sql_execute`'s `arguments`.
+	argument_sets: ByondValue,
+	/// Seconds for getting a connection plus running every set.
+	/// Null waits forever.
+	timeout: Option<f32>,
+) -> ByondResult<ByondValue> {
+	let mode = Mode::from_number(mode)?;
+	let request = params::bind_sets(sql, &argument_sets).map(|(sql, sets)| Request {
+		sql,
+		arguments: Arguments::Many(sets),
 		timeout: query::seconds(timeout),
 	});
 	dispatch(mode, Target::find(pool, transaction), request)
@@ -212,7 +240,7 @@ pub fn sql_insert(
 	)
 	.map(|(sql, params)| Request {
 		sql,
-		params,
+		arguments: Arguments::One(params),
 		timeout: query::seconds(timeout),
 	});
 	dispatch(mode, Target::find(pool, transaction), request)
@@ -242,6 +270,30 @@ pub fn sql_transaction_end(
 #[byond_fn(name = "aneri_raw_sql_cancel")]
 pub fn sql_cancel(id: String) -> bool {
 	id.parse().is_ok_and(job::cancel)
+}
+
+/// Takes the result of a background query, if it has finished.
+/// Returns null if it has not.
+/// Otherwise returns `list(columns, rows, affected, last_insert_id, error, error_code)`,
+/// and `/proc/__aneri_sql_finish` is not called for that id.
+#[byond_fn(name = "aneri_raw_sql_take")]
+pub fn sql_take(
+	id: String,
+	/// Microseconds to freeze the server waiting for the result.
+	/// Null or 0 returns at once.
+	block_us: Option<f32>,
+) -> ByondResult<ByondValue> {
+	let wait = Duration::try_from_secs_f32(block_us.unwrap_or_default().max(0.0) / 1_000_000.0)
+		.unwrap_or_default();
+	match report::take(&id, wait) {
+		Some(outcome) => result_list(outcome),
+		None => Ok(ByondValue::NULL),
+	}
+}
+
+/// Empties the table of finished results.
+pub fn clear_finished() {
+	report::clear();
 }
 
 /// How many fire-and-forget queries are still running or waiting.

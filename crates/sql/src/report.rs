@@ -5,9 +5,19 @@ use crate::{
 };
 use aneri_core::{main_thread, runtime};
 use meowtonin::{ByondResult, ByondValue};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use parking_lot::{Condvar, Mutex};
+use rustc_hash::FxHashMap;
+use std::{
+	sync::{
+		LazyLock,
+		atomic::{AtomicUsize, Ordering},
+	},
+	time::{Duration, Instant},
+};
 
 static FORGOTTEN_IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
+static DONE: LazyLock<Mutex<FxHashMap<String, Outcome>>> = LazyLock::new(Mutex::default);
+static READY: Condvar = Condvar::new();
 
 pub(crate) fn forgotten_in_flight() -> usize {
 	FORGOTTEN_IN_FLIGHT.load(Ordering::Relaxed)
@@ -26,14 +36,14 @@ impl Report {
 
 	pub fn send(mut self, outcome: Outcome) {
 		if let Some(id) = self.id.take() {
-			main_thread::queue(move || finish(id, outcome));
+			publish(id, outcome);
 		}
 	}
 
 	pub fn send_later(mut self, outcome: Outcome) {
 		if let Some(id) = self.id.take() {
 			runtime::handle().spawn(async move {
-				main_thread::queue(move || finish(id, outcome));
+				publish(id, outcome);
 			});
 		}
 	}
@@ -48,8 +58,38 @@ impl Drop for Report {
 			return;
 		}
 		let failure = Failure::new("the query stopped without a result");
-		main_thread::queue(move || finish(id, Err(failure)));
+		publish(id, Err(failure));
 	}
+}
+
+fn publish(id: String, outcome: Outcome) {
+	DONE.lock().insert(id.clone(), outcome);
+	READY.notify_all();
+	main_thread::queue(move || {
+		let outcome = DONE.lock().remove(&id);
+		if let Some(outcome) = outcome {
+			finish(id, outcome);
+		}
+	});
+}
+
+/// Removes and returns a finished result, waiting up to `wait` for it to arrive.
+pub(crate) fn take(id: &str, wait: Duration) -> Option<Outcome> {
+	let mut done = DONE.lock();
+	if wait.is_zero() {
+		return done.remove(id);
+	}
+	let deadline = Instant::now() + wait;
+	while !done.contains_key(id) {
+		if READY.wait_until(&mut done, deadline).timed_out() {
+			break;
+		}
+	}
+	done.remove(id)
+}
+
+pub(crate) fn clear() {
+	*DONE.lock() = FxHashMap::default();
 }
 
 /// Counts a fire-and-forget query for as long as it exists.

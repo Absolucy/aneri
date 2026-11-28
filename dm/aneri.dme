@@ -27,6 +27,7 @@
 #include "test.dm"
 #include "time.dm"
 #include "util.dm"
+#include "websocket.dm"
 #include "rand\global.dm"
 #include "rand\instanced.dm"
 #include "regex\_regex.dm"
