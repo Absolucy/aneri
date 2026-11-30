@@ -18,6 +18,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
+name = "adler32"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aae1277d39aeec15cb388266ecc24b11c80469deae6067e17a1a7aa9e5c1f234"
+
+[[package]]
 name = "ahash"
 version = "0.8.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -57,7 +63,7 @@ dependencies = [
 
 [[package]]
 name = "aneri"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "aneri-audio",
  "aneri-core",
@@ -83,7 +89,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-audio"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "meowtonin",
  "symphonia",
@@ -91,7 +97,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "meowtonin",
  "parking_lot 0.13.0",
@@ -102,7 +108,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-crypto"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "blake3",
  "crc32c",
@@ -121,8 +127,9 @@ dependencies = [
 
 [[package]]
 name = "aneri-dmi"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
+ "dmi",
  "image",
  "meowtonin",
  "png",
@@ -130,7 +137,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-encode"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "data-encoding",
  "faster-hex 2.1.0",
@@ -141,14 +148,14 @@ dependencies = [
 
 [[package]]
 name = "aneri-file"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "meowtonin",
 ]
 
 [[package]]
 name = "aneri-git"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "chrono",
  "gix 0.90.0",
@@ -157,7 +164,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-http"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "aneri-core",
  "meowtonin",
@@ -170,7 +177,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-logger"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "crossbeam-channel",
  "meowtonin",
@@ -183,7 +190,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-noise"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "fastnoise-lite",
  "meowtonin",
@@ -194,7 +201,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-rand"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "aneri-core",
  "meowtonin",
@@ -205,7 +212,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-regex"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "aneri-core",
  "lru 0.16.4",
@@ -218,14 +225,14 @@ dependencies = [
 
 [[package]]
 name = "aneri-sort"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "meowtonin",
 ]
 
 [[package]]
 name = "aneri-sql"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "aneri-core",
  "meowtonin",
@@ -239,7 +246,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-time"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "aneri-core",
  "chrono",
@@ -250,7 +257,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-util"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "cuid2",
  "deunicode",
@@ -264,7 +271,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-websocket"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "aneri-core",
  "futures-util",
@@ -294,9 +301,9 @@ checksum = "76a2e8124351fda1ef8aaaa3bbd7ebbcb486bbcd4225aca0aa0d84bb2db8fecb"
 
 [[package]]
 name = "arrayvec"
-version = "0.7.8"
+version = "0.7.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
+checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
 name = "async-compression"
@@ -799,6 +806,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06"
 
 [[package]]
+name = "deflate"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c86f7e25f518f4b81808a2cf1c50996a61f5c2eb394b2393bd87f2a4780a432f"
+dependencies = [
+ "adler32",
+]
+
+[[package]]
 name = "defmt"
 version = "0.3.101"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -882,6 +898,21 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "dmi"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "26164ec9cc4d88eadf50af4cd6470372df610e75e1f3a6a4e5d6c671b9a5b742"
+dependencies = [
+ "bitflags 2.13.2",
+ "crc32fast",
+ "deflate",
+ "image",
+ "inflate",
+ "png",
+ "thiserror",
 ]
 
 [[package]]
@@ -2751,6 +2782,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "inflate"
+version = "0.4.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1cdb29978cc5797bd8dcc8e5bf7de604891df2a8dc576973d71a281e916db2ff"
+dependencies = [
+ "adler32",
+]
+
+[[package]]
 name = "inventory"
 version = "0.3.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2761,9 +2801,9 @@ dependencies = [
 
 [[package]]
 name = "ipnet"
-version = "2.12.2"
+version = "2.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0"
+checksum = "007d6e6b91097094791302ccc6cd0588e0700ddac5c6829035bcd71eff4dc433"
 
 [[package]]
 name = "itoa"

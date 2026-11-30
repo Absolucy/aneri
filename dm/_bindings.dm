@@ -103,8 +103,31 @@
 #define aneri_raw_cleanup(...) __ANERI_EXT(__aneri_cleanup, "byond:cleanup")()
 /* This comment bypasses grep checks */ var/static/__aneri_cleanup
 
+/// Reads the size and icon states of a .dmi file without decoding its pixels.
+/// Runtimes if the file can't be read or has no DMI metadata.
+/// Returns an assoc list in the format `dmi_inject_metadata` takes:
+/// ```text
+/// list(
+///     "width" = number,
+///     "height" = number,
+///     "states" = list(list(
+///         "name" = string,
+///         "dirs" = 1 | 4 | 8,
+///         "delay" = list(number, ...) or null,
+///         "rewind" = TRUE | FALSE,
+///         "movement" = TRUE | FALSE,
+///         "loop_count" = number or null for forever,
+///         "hotspot" = list(x, y, 1) or null,
+///     ), ...),
+/// )
+/// ```
+///
+/// Rust: `fn dmi_read_metadata(path: PathBuf) -> ByondResult<Vec<(&'static str, ByondValue)>>`
+#define aneri_raw_dmi_read_metadata(path) __ANERI_EXT(__aneri_dmi_read_metadata, "byond:dmi_read_metadata")(path)
+/* This comment bypasses grep checks */ var/static/__aneri_dmi_read_metadata
+
 /// Lists the icon state names in a .dmi file without decoding its pixels.
-/// Runtimes if the file can't be read or isn't a PNG.
+/// Runtimes if the file can't be read or has no DMI metadata.
 ///
 /// Rust: `fn dmi_read_states(path: PathBuf) -> ByondResult<Vec<String>>`
 #define aneri_raw_dmi_read_states(path) __ANERI_EXT(__aneri_dmi_read_states, "byond:dmi_read_states")(path)
@@ -841,6 +864,25 @@
 #define aneri_deunicode(string, placeholder...) __ANERI_EXT(__aneri_deunicode, "byond:deunicode")(string, placeholder)
 /* This comment bypasses grep checks */ var/static/__aneri_deunicode
 
+/// Writes a new PNG from a string of pixels, left to right then top to bottom.
+/// Each pixel is `#rrggbb` or `#rrggbbaa` in hex, so a 2x1 image is `"#ff0000#00ff0080"`.
+/// Creates any missing folders on the way to `path`.
+/// Runtimes if a pixel is malformed or there aren't exactly `width * height` of them.
+///
+/// Rust: `fn dmi_create_png(path: PathBuf, width: u32, height: u32, data: String) -> ByondResult<()>`
+#define aneri_dmi_create_png(path, width, height, data) __ANERI_EXT(__aneri_dmi_create_png, "byond:dmi_create_png")(path, width, height, data)
+/* This comment bypasses grep checks */ var/static/__aneri_dmi_create_png
+
+/// Replaces the icon states of a PNG or .dmi with `metadata`, saving over the original file.
+/// `metadata` is a list in the format `dmi_read_metadata` returns.
+/// `delay`, `rewind`, `movement`, `loop_count` and `hotspot` can be left out.
+/// The output is always 8-bit RGBA, so a paletted file gets bigger.
+/// Runtimes if the file can't be read or written, or `metadata` is malformed.
+///
+/// Rust: `fn dmi_inject_metadata(path: PathBuf, metadata: ByondValue) -> ByondResult<()>`
+#define aneri_dmi_inject_metadata(path, metadata) __ANERI_EXT(__aneri_dmi_inject_metadata, "byond:dmi_inject_metadata")(path, metadata)
+/* This comment bypasses grep checks */ var/static/__aneri_dmi_inject_metadata
+
 /// Resizes a PNG or DMI and saves it over the original file.
 /// For a DMI, `width` and `height` are the size of each frame, and the icon states are kept.
 /// For a plain PNG, they're the size of the whole image.
@@ -855,6 +897,14 @@
 /// Rust: `fn dmi_resize_png(path: PathBuf, width: u32, height: u32, filter: Option<String>) -> ByondResult<()>`
 #define aneri_dmi_resize_png(path, width, height, filter...) __ANERI_EXT(__aneri_dmi_resize_png, "byond:dmi_resize_png")(path, width, height, filter)
 /* This comment bypasses grep checks */ var/static/__aneri_dmi_resize_png
+
+/// Removes the icon states from a .dmi and saves it over the original file, leaving a plain PNG.
+/// The output is always 8-bit RGBA, so a paletted file gets bigger.
+/// Runtimes if the file can't be read or written.
+///
+/// Rust: `fn dmi_strip_metadata(path: PathBuf) -> ByondResult<()>`
+#define aneri_dmi_strip_metadata(path) __ANERI_EXT(__aneri_dmi_strip_metadata, "byond:dmi_strip_metadata")(path)
+/* This comment bypasses grep checks */ var/static/__aneri_dmi_strip_metadata
 
 /// Adds text to the end of a file, creating it and any missing parent folders.
 /// No newline is added.

@@ -5,10 +5,19 @@
 #define ANERI_RESIZE_TRIANGLE	"triangle"
 
 /// Lists the icon state names in a .dmi file without loading the icon.
-/// Runtimes if the file can't be read or isn't a PNG.
+/// Runtimes if the file can't be read or has no DMI metadata.
 /proc/aneri_dmi_read_states(path) as /list
 	RETURN_TYPE(/list)
 	return ANERI_CALL(dmi_read_states, path)
+
+/// Reads the size and icon states of a .dmi file without loading the icon.
+/// Runtimes if the file can't be read or has no DMI metadata.
+/// Returns list("width" = number, "height" = number, "states" = list(state, ...)),
+/// where each state is list("name", "dirs", "delay", "rewind", "movement", "loop_count", "hotspot").
+/// `aneri_dmi_inject_metadata` takes the same list back.
+/proc/aneri_dmi_read_metadata(path) as /list
+	RETURN_TYPE(/list)
+	return ANERI_CALL(dmi_read_metadata, path)
 
 #define TMP_UPSCALE_PATH "tmp/resize_icon.png"
 
