@@ -2,6 +2,8 @@
 
 pub mod info;
 
+#[cfg(feature = "acreplace")]
+pub use aneri_acreplace;
 #[cfg(feature = "audio")]
 pub use aneri_audio;
 #[cfg(feature = "crypto")]
@@ -42,6 +44,8 @@ use meowtonin::byond_fn;
 /// `/world/New()` and `/world/Del()` already call this.
 #[byond_fn(name = "aneri_raw_cleanup")]
 pub fn cleanup() {
+	#[cfg(feature = "acreplace")]
+	aneri_acreplace::cleanup();
 	#[cfg(feature = "logger")]
 	aneri_logger::queue::clear_log_queue();
 	#[cfg(feature = "rand")]

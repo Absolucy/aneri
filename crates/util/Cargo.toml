@@ -12,6 +12,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+aneri-core = { path = "../core" }
 cuid2 = "0.1"
 deunicode = "1"
 meowtonin = { workspace = true }

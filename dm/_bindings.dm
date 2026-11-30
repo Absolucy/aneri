@@ -73,6 +73,58 @@
 #define aneri_rand_uint(secure...) __ANERI_EXT(__aneri_random_int_unsigned, "byond:random_int_unsigned")(secure)
 /* This comment bypasses grep checks */ var/static/__aneri_random_int_unsigned
 
+/// Deletes the automaton behind a `/datum/acreplace`.
+/// Returns false if it was already gone.
+///
+/// Rust: `fn acreplace_del(src: ByondSlotKey) -> bool`
+#define aneri_raw_acreplace_del(src) __ANERI_EXT(__aneri_acreplace_del, "byond:acreplace_del")(src)
+/* This comment bypasses grep checks */ var/static/__aneri_acreplace_del
+
+/// Every non-overlapping match in `haystack`, in order, as `/datum/acreplace_match`.
+/// Null if the `/datum/acreplace` was deleted.
+///
+/// Rust: `fn acreplace_find(src: ByondSlotKey, haystack: String) -> ByondResult<ByondValue>`
+#define aneri_raw_acreplace_find(src, haystack) __ANERI_EXT(__aneri_acreplace_find, "byond:acreplace_find")(src, haystack)
+/* This comment bypasses grep checks */ var/static/__aneri_acreplace_find
+
+/// Whether `haystack` contains any of the patterns.
+/// Null if the `/datum/acreplace` was deleted.
+///
+/// Rust: `fn acreplace_is_match(src: ByondSlotKey, haystack: String) -> Option<bool>`
+#define aneri_raw_acreplace_is_match(src, haystack) __ANERI_EXT(__aneri_acreplace_is_match, "byond:acreplace_is_match")(src, haystack)
+/* This comment bypasses grep checks */ var/static/__aneri_acreplace_is_match
+
+/// Builds the automaton behind a `/datum/acreplace` and stores its key on `src`.
+/// `replacements` maps each pattern to its replacement, in order. A pattern with no
+/// replacement (a plain list entry) is replaced with an empty string.
+/// `match_kind` is "standard", "leftmost-first" or "leftmost-longest" (the default).
+/// Runtimes on an unknown `match_kind`.
+///
+/// Arguments:
+/// * src
+/// * replacements
+/// * match_kind - (optional)
+/// * ascii_case_insensitive - (optional)
+///
+/// Rust: `fn acreplace_new(mut src: ByondValue, replacements: Vec<(String, Option<String>)>, match_kind: Option<String>, ascii_case_insensitive: Option<bool>) -> ByondResult<()>`
+#define aneri_raw_acreplace_new(src, replacements, match_kind...) __ANERI_EXT(__aneri_acreplace_new, "byond:acreplace_new")(src, replacements, match_kind)
+/* This comment bypasses grep checks */ var/static/__aneri_acreplace_new
+
+/// Replaces every match in `haystack` with the replacement given for its pattern in `New()`.
+/// Null if the `/datum/acreplace` was deleted.
+///
+/// Rust: `fn acreplace_replace(src: ByondSlotKey, haystack: String) -> Option<String>`
+#define aneri_raw_acreplace_replace(src, haystack) __ANERI_EXT(__aneri_acreplace_replace, "byond:acreplace_replace")(src, haystack)
+/* This comment bypasses grep checks */ var/static/__aneri_acreplace_replace
+
+/// Like replacing with the replacements from `New()`, but with a list for this call only, in the
+/// same order as the patterns. Runtimes if the list is not exactly as long as the pattern list.
+/// Null if the `/datum/acreplace` was deleted.
+///
+/// Rust: `fn acreplace_replace_with(src: ByondSlotKey, haystack: String, replacements: Vec<String>) -> ByondResult<Option<String>>`
+#define aneri_raw_acreplace_replace_with(src, haystack, replacements) __ANERI_EXT(__aneri_acreplace_replace_with, "byond:acreplace_replace_with")(src, haystack, replacements)
+/* This comment bypasses grep checks */ var/static/__aneri_acreplace_replace_with
+
 /// The Cargo features this build was compiled with, comma-separated.
 ///
 /// Rust: `fn aneri_features() -> &'static str`
@@ -764,6 +816,14 @@
 #define aneri_raw_toml_decode_file(path) __ANERI_EXT(__aneri_toml_decode_file, "byond:toml_decode_file")(path)
 /* This comment bypasses grep checks */ var/static/__aneri_toml_decode_file
 
+/// Encodes an assoc list as a TOML document and writes it to `path`,
+/// replacing what was there and creating missing parent folders.
+/// Runtimes if it can't be represented as TOML or the write fails.
+///
+/// Rust: `fn toml_encode_file(path: PathBuf, value: ByondValue) -> ByondResult<()>`
+#define aneri_raw_toml_encode_file(path, value) __ANERI_EXT(__aneri_toml_encode_file, "byond:toml_encode_file")(path, value)
+/* This comment bypasses grep checks */ var/static/__aneri_toml_encode_file
+
 /// Whether the file at `path` is a valid TOML document.
 /// Returns false if it can't be read.
 ///
@@ -1212,6 +1272,13 @@
 /// Rust: `fn toml_decode(toml: String) -> ByondResult<ByondValue>`
 #define aneri_toml_decode(toml) __ANERI_EXT(__aneri_toml_decode, "byond:toml_decode")(toml)
 /* This comment bypasses grep checks */ var/static/__aneri_toml_decode
+
+/// Encodes an assoc list as a TOML document.
+/// Runtimes if it can't be represented as TOML, like a list holding a null.
+///
+/// Rust: `fn toml_encode(value: ByondValue) -> ByondResult<String>`
+#define aneri_toml_encode(value) __ANERI_EXT(__aneri_toml_encode, "byond:toml_encode")(value)
+/* This comment bypasses grep checks */ var/static/__aneri_toml_encode
 
 /// Whether `toml` is a valid TOML document.
 ///

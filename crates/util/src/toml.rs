@@ -27,6 +27,24 @@ pub fn toml_decode(toml: String) -> ByondResult<ByondValue> {
 		.and_then(|table| meowtonin_serde::serialize(&table).map_err(ByondError::boxed))
 }
 
+/// Encodes an assoc list as a TOML document.
+/// Runtimes if it can't be represented as TOML, like a list holding a null.
+#[byond_fn]
+pub fn toml_encode(value: ByondValue) -> ByondResult<String> {
+	meowtonin_serde::deserialize::<toml::Table>(value)
+		.map_err(ByondError::boxed)
+		.and_then(|table| toml::to_string_pretty(&table).map_err(ByondError::boxed))
+}
+
+/// Encodes an assoc list as a TOML document and writes it to `path`,
+/// replacing what was there and creating missing parent folders.
+/// Runtimes if it can't be represented as TOML or the write fails.
+#[byond_fn(name = "aneri_raw_toml_encode_file")]
+pub fn toml_encode_file(path: PathBuf, value: ByondValue) -> ByondResult<()> {
+	let toml = toml_encode(value)?;
+	aneri_core::fs::write_atomic(&path, toml.as_bytes()).map_err(ByondError::boxed)
+}
+
 /// Decodes a TOML file into an assoc list.
 /// Runtimes if it can't be read or isn't valid TOML.
 #[byond_fn(name = "aneri_raw_toml_decode_file")]

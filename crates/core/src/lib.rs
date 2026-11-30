@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+pub mod fs;
 #[cfg(feature = "runtime")]
 pub mod job;
 pub mod key;

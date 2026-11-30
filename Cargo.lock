@@ -65,6 +65,7 @@ dependencies = [
 name = "aneri"
 version = "0.1.2"
 dependencies = [
+ "aneri-acreplace",
  "aneri-audio",
  "aneri-core",
  "aneri-crypto",
@@ -84,6 +85,15 @@ dependencies = [
  "aneri-websocket",
  "bosion",
  "const_format",
+ "meowtonin",
+]
+
+[[package]]
+name = "aneri-acreplace"
+version = "0.1.2"
+dependencies = [
+ "aho-corasick",
+ "aneri-core",
  "meowtonin",
 ]
 
@@ -150,6 +160,7 @@ dependencies = [
 name = "aneri-file"
 version = "0.1.2"
 dependencies = [
+ "aneri-core",
  "meowtonin",
 ]
 
@@ -259,6 +270,7 @@ dependencies = [
 name = "aneri-util"
 version = "0.1.2"
 dependencies = [
+ "aneri-core",
  "cuid2",
  "deunicode",
  "meowtonin",

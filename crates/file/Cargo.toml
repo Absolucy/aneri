@@ -12,4 +12,5 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+aneri-core = { path = "../core" }
 meowtonin = { workspace = true }

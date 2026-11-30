@@ -15,6 +15,7 @@ crate-type = ["cdylib"]
 workspace = true
 
 [dependencies]
+aneri-acreplace = { path = "../acreplace", optional = true }
 aneri-audio = { path = "../audio", optional = true }
 aneri-crypto = { path = "../crypto", optional = true }
 aneri-dmi = { path = "../dmi", optional = true }
@@ -39,9 +40,10 @@ const_format = "0.2"
 bosion = "1"
 
 [features]
-default = ["audio", "crypto", "dmi", "encode", "file", "git", "http", "logger", "noise", "rand", "regex", "sql", "time", "util", "websocket"]
+default = ["acreplace", "audio", "crypto", "dmi", "encode", "file", "git", "http", "logger", "noise", "rand", "regex", "sql", "time", "util", "websocket"]
 # sub-crates
-all = ["audio", "crypto", "dmi", "encode", "file", "git", "http", "logger", "noise", "rand", "regex", "sql", "time", "util", "websocket"]
+all = ["acreplace", "audio", "crypto", "dmi", "encode", "file", "git", "http", "logger", "noise", "rand", "regex", "sql", "time", "util", "websocket"]
+acreplace = ["aneri-acreplace"]
 audio = ["aneri-audio"]
 crypto = ["aneri-crypto"]
 dmi = ["aneri-dmi"]
