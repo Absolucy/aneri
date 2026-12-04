@@ -99,14 +99,17 @@
 /// replacement (a plain list entry) is replaced with an empty string.
 /// `match_kind` is "standard", "leftmost-first" or "leftmost-longest" (the default).
 /// Runtimes on an unknown `match_kind`.
+/// With `whole_words`, a match only counts when no letter, digit or underscore touches it on
+/// either side, so "shion" matches in "shion's" but not in "fashion".
 ///
 /// Arguments:
 /// * src
 /// * replacements
 /// * match_kind - (optional)
 /// * ascii_case_insensitive - (optional)
+/// * whole_words - (optional)
 ///
-/// Rust: `fn acreplace_new(mut src: ByondValue, replacements: Vec<(String, Option<String>)>, match_kind: Option<String>, ascii_case_insensitive: Option<bool>) -> ByondResult<()>`
+/// Rust: `fn acreplace_new(mut src: ByondValue, replacements: Vec<(String, Option<String>)>, match_kind: Option<String>, ascii_case_insensitive: Option<bool>, whole_words: Option<bool>) -> ByondResult<()>`
 #define aneri_raw_acreplace_new(src, replacements, match_kind...) __ANERI_EXT(__aneri_acreplace_new, "byond:acreplace_new")(src, replacements, match_kind)
 /* This comment bypasses grep checks */ var/static/__aneri_acreplace_new
 

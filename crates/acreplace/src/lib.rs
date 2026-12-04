@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-use aho_corasick::{AhoCorasick, AhoCorasickBuilder, MatchKind};
+use aho_corasick::{AhoCorasick, AhoCorasickBuilder, Input, Match, MatchKind};
 use aneri_core::{ByondSlotKey, ByondSlotMap};
 use meowtonin::{ByondError, ByondResult, ByondValue, ToByond, byond_fn};
 
@@ -8,6 +8,62 @@ struct Replacer {
 	automaton: AhoCorasick,
 	patterns: Vec<String>,
 	replacements: Vec<String>,
+	whole_words: bool,
+}
+
+impl Replacer {
+	fn find_iter<'a>(&'a self, haystack: &'a str) -> Box<dyn Iterator<Item = Match> + 'a> {
+		if !self.whole_words {
+			return Box::new(self.automaton.find_iter(haystack));
+		}
+		let mut at = 0;
+		Box::new(std::iter::from_fn(move || {
+			while at < haystack.len() {
+				let found = self
+					.automaton
+					.find(Input::new(haystack).span(at..haystack.len()))?;
+				if is_whole_word(haystack, &found) {
+					at = found.end();
+					return Some(found);
+				}
+				at = found.start() + 1;
+			}
+			None
+		}))
+	}
+
+	fn is_match(&self, haystack: &str) -> bool {
+		if !self.whole_words {
+			return self.automaton.is_match(haystack);
+		}
+		self.find_iter(haystack).next().is_some()
+	}
+
+	fn replace(&self, haystack: &str, replacements: &[String]) -> String {
+		if !self.whole_words {
+			return self.automaton.replace_all(haystack, replacements);
+		}
+		let mut out = String::with_capacity(haystack.len());
+		let mut last = 0;
+		for found in self.find_iter(haystack) {
+			out.push_str(&haystack[last..found.start()]);
+			out.push_str(&replacements[found.pattern().as_usize()]);
+			last = found.end();
+		}
+		out.push_str(&haystack[last..]);
+		out
+	}
+}
+
+fn is_whole_word(haystack: &str, found: &Match) -> bool {
+	let is_word = |c: char| c.is_alphanumeric() || c == '_';
+	let (Some(before), Some(after)) = (haystack.get(..found.start()), haystack.get(found.end()..))
+	else {
+		return false;
+	};
+	!found.is_empty()
+		&& !before.chars().next_back().is_some_and(is_word)
+		&& !after.chars().next().is_some_and(is_word)
 }
 
 static INSTANCES: ByondSlotMap<Replacer> = ByondSlotMap::new();
@@ -33,12 +89,15 @@ fn parse_match_kind(kind: Option<&str>) -> ByondResult<MatchKind> {
 /// replacement (a plain list entry) is replaced with an empty string.
 /// `match_kind` is "standard", "leftmost-first" or "leftmost-longest" (the default).
 /// Runtimes on an unknown `match_kind`.
+/// With `whole_words`, a match only counts when no letter, digit or underscore touches it on
+/// either side, so "shion" matches in "shion's" but not in "fashion".
 #[byond_fn(name = "aneri_raw_acreplace_new")]
 pub fn acreplace_new(
 	mut src: ByondValue,
 	replacements: Vec<(String, Option<String>)>,
 	match_kind: Option<String>,
 	ascii_case_insensitive: Option<bool>,
+	whole_words: Option<bool>,
 ) -> ByondResult<()> {
 	let match_kind = parse_match_kind(match_kind.as_deref())?;
 	let (patterns, replacements): (Vec<String>, Vec<String>) = replacements
@@ -55,6 +114,7 @@ pub fn acreplace_new(
 			automaton,
 			patterns,
 			replacements,
+			whole_words: whole_words.unwrap_or(false),
 		})
 		.save(&mut src)
 		.map_err(ByondError::boxed)
@@ -71,7 +131,7 @@ pub fn acreplace_del(src: ByondSlotKey) -> bool {
 /// Null if the `/datum/acreplace` was deleted.
 #[byond_fn(name = "aneri_raw_acreplace_is_match")]
 pub fn acreplace_is_match(src: ByondSlotKey, haystack: String) -> Option<bool> {
-	INSTANCES.with(src, |replacer| replacer.automaton.is_match(&haystack))
+	INSTANCES.with(src, |replacer| replacer.is_match(&haystack))
 }
 
 /// Every non-overlapping match in `haystack`, in order, as `/datum/acreplace_match`.
@@ -80,7 +140,7 @@ pub fn acreplace_is_match(src: ByondSlotKey, haystack: String) -> Option<bool> {
 pub fn acreplace_find(src: ByondSlotKey, haystack: String) -> ByondResult<ByondValue> {
 	let found = INSTANCES.with(src, |replacer| -> ByondResult<ByondValue> {
 		let mut list = ByondValue::new_list()?;
-		for found in replacer.automaton.find_iter(&haystack) {
+		for found in replacer.find_iter(&haystack) {
 			let pattern = replacer.patterns[found.pattern().as_usize()].to_byond()?;
 			let text = (&haystack[found.start()..found.end()]).to_byond()?;
 			let start = (found.start() + 1).to_byond()?;
@@ -98,9 +158,7 @@ pub fn acreplace_find(src: ByondSlotKey, haystack: String) -> ByondResult<ByondV
 #[byond_fn(name = "aneri_raw_acreplace_replace")]
 pub fn acreplace_replace(src: ByondSlotKey, haystack: String) -> Option<String> {
 	INSTANCES.with(src, |replacer| {
-		replacer
-			.automaton
-			.replace_all(&haystack, &replacer.replacements)
+		replacer.replace(&haystack, &replacer.replacements)
 	})
 }
 
@@ -122,7 +180,7 @@ pub fn acreplace_replace_with(
 					replacements.len()
 				))));
 			}
-			Ok(replacer.automaton.replace_all(&haystack, &replacements))
+			Ok(replacer.replace(&haystack, &replacements))
 		})
 		.transpose()
 }

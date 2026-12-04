@@ -29,8 +29,10 @@
 /// (`list("cat" = "dog")`), or leave the list plain to only search or to delete matches.
 /// `match_kind` is one of the `ANERI_ACREPLACE_*` defines. With the default, the longest match
 /// wins, so "apple" is replaced as a whole even when "app" is also a pattern.
-/datum/acreplace/New(list/replacements, match_kind = ANERI_ACREPLACE_LEFTMOST_LONGEST, ascii_case_insensitive = FALSE)
-	var/err = ANERI_CALL(acreplace_new, src, replacements, match_kind, ascii_case_insensitive)
+/// With `whole_words`, a match only counts when no letter, digit or underscore touches it on
+/// either side, so "shion" matches in "shion's" but not in "fashion".
+/datum/acreplace/New(list/replacements, match_kind = ANERI_ACREPLACE_LEFTMOST_LONGEST, ascii_case_insensitive = FALSE, whole_words = FALSE)
+	var/err = ANERI_CALL(acreplace_new, src, replacements, match_kind, ascii_case_insensitive, whole_words)
 	if(err)
 		CRASH("failed to initialize acreplace: [err]")
 
