@@ -63,7 +63,7 @@ dependencies = [
 
 [[package]]
 name = "aneri"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "aneri-acreplace",
  "aneri-audio",
@@ -90,7 +90,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-acreplace"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "aho-corasick",
  "aneri-core",
@@ -99,7 +99,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-audio"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "meowtonin",
  "symphonia",
@@ -107,7 +107,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-core"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "meowtonin",
  "parking_lot 0.13.0",
@@ -118,7 +118,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-crypto"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "blake3",
  "crc32c",
@@ -137,7 +137,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-dmi"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "dmi",
  "image",
@@ -147,7 +147,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-encode"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "data-encoding",
  "faster-hex 2.1.0",
@@ -158,7 +158,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-file"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "aneri-core",
  "meowtonin",
@@ -166,7 +166,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-git"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "gix 0.90.0",
@@ -175,7 +175,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-http"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "aneri-core",
  "meowtonin",
@@ -188,7 +188,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-logger"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "crossbeam-channel",
  "meowtonin",
@@ -201,7 +201,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-noise"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "fastnoise-lite",
  "meowtonin",
@@ -212,7 +212,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-rand"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "aneri-core",
  "meowtonin",
@@ -223,7 +223,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-regex"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "aneri-core",
  "lru 0.16.4",
@@ -236,14 +236,14 @@ dependencies = [
 
 [[package]]
 name = "aneri-sort"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "meowtonin",
 ]
 
 [[package]]
 name = "aneri-sql"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "aneri-core",
  "meowtonin",
@@ -257,7 +257,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-time"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "aneri-core",
  "chrono",
@@ -268,7 +268,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-util"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "aneri-core",
  "cuid2",
@@ -283,7 +283,7 @@ dependencies = [
 
 [[package]]
 name = "aneri-websocket"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "aneri-core",
  "futures-util",
