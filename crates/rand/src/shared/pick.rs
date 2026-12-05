@@ -5,7 +5,7 @@ use rand::{
 	distr::{Distribution, weighted::WeightedIndex},
 };
 
-pub(crate) fn pick<Gen>(rng: &mut Gen, options: ByondValue) -> ByondResult<ByondValue>
+pub(crate) fn pick<Gen>(rng: &mut Gen, options: &ByondValue) -> ByondResult<ByondValue>
 where
 	Gen: Rng,
 {
@@ -22,7 +22,7 @@ where
 	options.read_list_index(&idx)
 }
 
-pub(crate) fn pick_weighted<Gen>(rng: &mut Gen, options: ByondValue) -> ByondResult<ByondValue>
+pub(crate) fn pick_weighted<Gen>(rng: &mut Gen, options: &ByondValue) -> ByondResult<ByondValue>
 where
 	Gen: Rng,
 {

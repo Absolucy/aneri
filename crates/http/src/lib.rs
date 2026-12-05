@@ -146,7 +146,7 @@ fn finish(id: u64, outcome: Outcome) {
 	let Ok(id) = id.to_string().to_byond() else {
 		return;
 	};
-	let _ = meowtonin::call_global::<_, _, _, ByondValue>("__aneri_http_finish", [
+	let _ = meowtonin::call_global::<ByondValue>("__aneri_http_finish", [
 		id, status, headers, body, error,
 	]);
 }

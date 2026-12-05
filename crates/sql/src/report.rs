@@ -110,8 +110,8 @@ impl Drop for Forgotten {
 
 fn finish(id: String, outcome: Outcome) {
 	let [columns, rows, affected, last_insert_id, error, error_code] = outcome_values(outcome);
-	let _ = meowtonin::call_global::<_, _, _, ByondValue>("__aneri_sql_finish", [
-		ByondValue::new_string(id),
+	let _ = meowtonin::call_global::<ByondValue>("__aneri_sql_finish", [
+		ByondValue::new_string_owned(id),
 		columns,
 		rows,
 		affected,
@@ -148,7 +148,7 @@ fn output_values(output: Output) -> ByondResult<[ByondValue; 6]> {
 			ByondValue::NULL,
 		]);
 	}
-	let mut columns = ByondValue::new_list()?;
+	let columns = ByondValue::new_list()?;
 	columns.write_list(
 		output
 			.columns
@@ -164,12 +164,12 @@ fn output_values(output: Output) -> ByondResult<[ByondValue; 6]> {
 				.zip(&output.columns)
 				.map(|(cell, column)| value::to_byond(cell, column.kind))
 				.collect::<ByondResult<Vec<_>>>()?;
-			let mut list = ByondValue::new_list()?;
+			let list = ByondValue::new_list()?;
 			list.write_list(cells)?;
 			Ok(list)
 		})
 		.collect::<ByondResult<Vec<_>>>()?;
-	let mut row_list = ByondValue::new_list()?;
+	let row_list = ByondValue::new_list()?;
 	row_list.write_list(rows)?;
 	Ok([
 		columns,
@@ -187,7 +187,7 @@ fn failure_values(failure: Failure) -> [ByondValue; 6] {
 		ByondValue::NULL,
 		ByondValue::NULL,
 		ByondValue::NULL,
-		ByondValue::new_string(failure.message),
+		ByondValue::new_string_owned(failure.message),
 		failure.code.map_or(ByondValue::NULL, ByondValue::new_num),
 	]
 }

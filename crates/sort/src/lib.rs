@@ -28,7 +28,7 @@ fn read_pairs(list: &ByondValue) -> ByondResult<Vec<Pair>> {
 }
 
 fn write_pairs(pairs: Vec<Pair>) -> ByondResult<ByondValue> {
-	let mut list = ByondValue::new_list()?;
+	let list = ByondValue::new_list()?;
 	list.write_list(pairs.iter().map(|(key, _)| key.clone()))?;
 	for (key, value) in pairs.iter().filter(|(_, value)| !value.is_null()) {
 		list.write_list_index(key, value)?;
@@ -46,7 +46,7 @@ fn picked(pair: &Pair, associative: bool) -> &ByondValue {
 /// answers that contradict each other (a before b, but also b before a).
 #[byond_fn(name = "aneri_raw_sort_with_proc")]
 pub fn sort_with_proc(
-	list: ByondValue,
+	list: &ByondValue,
 	/// Gets two items and returns a negative number if the first goes first,
 	/// a positive number if the second goes first, or 0 (or null) if they're equal.
 	proc_name: String,
@@ -56,10 +56,10 @@ pub fn sort_with_proc(
 ) -> ByondResult<ByondValue> {
 	let associative = associative.unwrap_or(false);
 	let proc_name = proc_name.strip_prefix("/proc/").unwrap_or(&proc_name);
-	let mut pairs = read_pairs(&list)?;
+	let mut pairs = read_pairs(list)?;
 	pairs.sort_by(|a, b| {
 		let args = [picked(a, associative), picked(b, associative)];
-		meowtonin::call_global::<_, _, _, Option<f32>>(proc_name, args)
+		meowtonin::call_global::<Option<f32>>(proc_name, args)
 			.expect("sort proc failed")
 			.and_then(|ret| ret.partial_cmp(&0.0))
 			.unwrap_or(Ordering::Equal)
@@ -73,7 +73,7 @@ pub fn sort_with_proc(
 /// Numbers sort before text. Runtimes if the proc fails or returns anything else.
 #[byond_fn(name = "aneri_raw_sort_by_key_proc")]
 pub fn sort_by_key_proc(
-	list: ByondValue,
+	list: &ByondValue,
 	/// Gets one item and returns a number or text to sort it by.
 	proc_name: String,
 	/// Biggest first instead, default false.
@@ -85,14 +85,11 @@ pub fn sort_by_key_proc(
 	let descending = descending.unwrap_or(false);
 	let associative = associative.unwrap_or(false);
 	let proc_name = proc_name.strip_prefix("/proc/").unwrap_or(&proc_name);
-	let mut keyed = read_pairs(&list)?
+	let mut keyed = read_pairs(list)?
 		.into_iter()
 		.map(|pair| {
-			let key = meowtonin::call_global::<_, _, _, ByondValue>(proc_name, [picked(
-				&pair,
-				associative,
-			)])
-			.expect("key proc failed");
+			let key = meowtonin::call_global::<ByondValue>(proc_name, [picked(&pair, associative)])
+				.expect("key proc failed");
 			let key = match key.get_type() {
 				ByondValueType::Number => {
 					SortKey::Number(key.get_number().expect("key proc number didn't read"))
@@ -120,7 +117,7 @@ pub fn sort_by_key_proc(
 /// Keeps each item's associated value attached to it.
 #[byond_fn(name = "aneri_raw_sort_by_number")]
 pub fn sort_by_number(
-	list: ByondValue,
+	list: &ByondValue,
 	/// Biggest first instead, default false.
 	descending: Option<bool>,
 	/// Sort by the associated values instead of the items themselves, default false.
@@ -129,7 +126,7 @@ pub fn sort_by_number(
 ) -> ByondResult<ByondValue> {
 	let descending = descending.unwrap_or(false);
 	let associative = associative.unwrap_or(false);
-	let mut numbered = read_pairs(&list)?
+	let mut numbered = read_pairs(list)?
 		.into_iter()
 		.filter_map(|pair| {
 			let number = picked(&pair, associative).get_number().ok()?;
@@ -151,7 +148,7 @@ pub fn sort_by_number(
 /// Runtimes if an item doesn't have the var or it isn't a number.
 #[byond_fn(name = "aneri_raw_sort_by_number_var")]
 pub fn sort_by_number_var(
-	list: ByondValue,
+	list: &ByondValue,
 	var: String,
 	/// Biggest first instead, default false.
 	descending: Option<bool>,
@@ -161,11 +158,11 @@ pub fn sort_by_number_var(
 ) -> ByondResult<ByondValue> {
 	let descending = descending.unwrap_or(false);
 	let associative = associative.unwrap_or(false);
-	let mut numbered = read_pairs(&list)?
+	let mut numbered = read_pairs(list)?
 		.into_iter()
 		.map(|pair| {
 			let var_value = picked(&pair, associative)
-				.read_var::<_, ByondValue>(&var)
+				.read_var::<ByondValue>(&var)
 				.expect("couldn't read sort var");
 			let ByondValueType::Number = var_value.get_type() else {
 				panic!("sort var is {}, not a number", var_value.get_type().name());
@@ -190,7 +187,7 @@ pub fn sort_by_number_var(
 /// Runtimes if an item isn't a string.
 #[byond_fn(name = "aneri_raw_sort_by_string")]
 pub fn sort_by_string(
-	list: ByondValue,
+	list: &ByondValue,
 	/// Reverse order instead, default false.
 	descending: Option<bool>,
 	/// Compare lowercased copies, default false.
@@ -213,7 +210,7 @@ pub fn sort_by_string(
 			string
 		}
 	};
-	let mut pairs = read_pairs(&list)?;
+	let mut pairs = read_pairs(list)?;
 	if descending.unwrap_or(false) {
 		pairs.sort_by_cached_key(|pair| Reverse(key(pair)));
 	} else {
@@ -227,7 +224,7 @@ pub fn sort_by_string(
 /// Runtimes if an item doesn't have the var or it isn't text.
 #[byond_fn(name = "aneri_raw_sort_by_string_var")]
 pub fn sort_by_string_var(
-	list: ByondValue,
+	list: &ByondValue,
 	var: String,
 	/// Reverse order instead, default false.
 	descending: Option<bool>,
@@ -241,7 +238,7 @@ pub fn sort_by_string_var(
 	let associative = associative.unwrap_or(false);
 	let key = |pair: &Pair| {
 		let var_value = picked(pair, associative)
-			.read_var::<_, ByondValue>(&var)
+			.read_var::<ByondValue>(&var)
 			.expect("couldn't read sort var");
 		let ByondValueType::String = var_value.get_type() else {
 			panic!("sort var is {}, not text", var_value.get_type().name());
@@ -253,7 +250,7 @@ pub fn sort_by_string_var(
 			string
 		}
 	};
-	let mut pairs = read_pairs(&list)?;
+	let mut pairs = read_pairs(list)?;
 	if descending.unwrap_or(false) {
 		pairs.sort_by_cached_key(|pair| Reverse(key(pair)));
 	} else {

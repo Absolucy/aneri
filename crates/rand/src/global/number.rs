@@ -28,8 +28,8 @@ pub fn random_float(
 pub fn random_int_unsigned(
 	/// Use the slower, cryptographically secure generator, default false.
 	secure: Option<bool>,
-) -> u32 {
-	global(secure).random()
+) -> f32 {
+	global(secure).random::<u32>() as f32
 }
 
 /// A random whole number from -2147483648 to 2147483647.
@@ -38,8 +38,8 @@ pub fn random_int_unsigned(
 pub fn random_int_signed(
 	/// Use the slower, cryptographically secure generator, default false.
 	secure: Option<bool>,
-) -> i32 {
-	global(secure).random()
+) -> f32 {
+	global(secure).random::<i32>() as f32
 }
 
 /// A random whole number from `min` to `max`, both included.

@@ -17,14 +17,14 @@ pub(crate) fn to_byond(value: Value, kind: ColumnKind) -> ByondResult<ByondValue
 				let _ = write!(text, " {hour:02}:{minute:02}:{second:02}");
 				push_fraction(&mut text, micros);
 			}
-			ByondValue::new_string(text)
+			ByondValue::new_string_owned(text)
 		}
 		Value::Time(negative, days, hours, minutes, seconds, micros) => {
 			let sign = if negative { "-" } else { "" };
 			let hours = days * 24 + u32::from(hours);
 			let mut text = format!("{sign}{hours:02}:{minutes:02}:{seconds:02}");
 			push_fraction(&mut text, micros);
-			ByondValue::new_string(text)
+			ByondValue::new_string_owned(text)
 		}
 		Value::Bytes(bytes) => bytes_to_byond(bytes, kind)?,
 	})
@@ -39,7 +39,7 @@ fn push_fraction(text: &mut String, micros: u32) {
 fn bytes_to_byond(bytes: Vec<u8>, kind: ColumnKind) -> ByondResult<ByondValue> {
 	match kind {
 		ColumnKind::Bytes => {
-			let mut list = ByondValue::new_list()?;
+			let list = ByondValue::new_list()?;
 			list.write_list(bytes.into_iter().map(ByondValue::new_num))?;
 			Ok(list)
 		}
@@ -61,8 +61,8 @@ fn bytes_to_byond(bytes: Vec<u8>, kind: ColumnKind) -> ByondResult<ByondValue> {
 
 fn text(bytes: Vec<u8>) -> ByondValue {
 	match String::from_utf8(bytes) {
-		Ok(text) => ByondValue::new_string(text),
-		Err(err) => ByondValue::new_string(String::from_utf8_lossy(err.as_bytes()).into_owned()),
+		Ok(text) => ByondValue::new_string_owned(text),
+		Err(err) => ByondValue::new_string(String::from_utf8_lossy(err.as_bytes()).as_bytes()),
 	}
 }
 

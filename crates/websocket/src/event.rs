@@ -68,7 +68,7 @@ fn deliver(id: u64, event: Event) {
 	let Ok(args) = event_args(id, event) else {
 		return;
 	};
-	let _ = meowtonin::call_global::<_, _, _, ByondValue>("__aneri_websocket_event", args);
+	let _ = meowtonin::call_global::<ByondValue>("__aneri_websocket_event", args);
 }
 
 fn event_args(id: u64, event: Event) -> ByondResult<[ByondValue; 5]> {

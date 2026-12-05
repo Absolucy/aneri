@@ -18,7 +18,7 @@ pub(crate) fn free_instances() {
 /// Creates the generator behind a `/datum/rng` and stores its key on `src`.
 #[byond_fn(name = "aneri_raw_rng_new")]
 pub fn rng_new(
-	mut src: ByondValue,
+	src: &ByondValue,
 	/// Use the slower, cryptographically secure generator, default false.
 	secure: Option<bool>,
 	/// The same seed always gives the same numbers.
@@ -31,12 +31,14 @@ pub fn rng_new(
 	} else {
 		RngDispatcher::fast(seed)
 	};
-	INSTANCES.insert(rng).save(&mut src)
+	INSTANCES.insert(rng).save(src)
 }
 
 /// Deletes the generator behind a `/datum/rng`.
 /// Returns false if it was already gone.
 #[byond_fn(name = "aneri_raw_rng_del")]
-pub fn rng_del(src: ByondSlotKey) -> bool {
-	INSTANCES.remove(src).is_some()
+pub fn rng_del(key_high: f32, key_low: f32) -> bool {
+	INSTANCES
+		.remove(ByondSlotKey::from_halves(key_high, key_low))
+		.is_some()
 }

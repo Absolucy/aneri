@@ -37,23 +37,23 @@
 		CRASH("failed to initialize acreplace: [err]")
 
 /datum/acreplace/Destroy()
-	if(!ANERI_CALL(acreplace_del, src))
+	if(!ANERI_CALL(acreplace_del, ANERI_KEY))
 		CRASH("attempted to delete nonexistent acreplace instance")
 	return ..()
 
 /// Whether `haystack` contains any of the patterns.
 /datum/acreplace/proc/is_match(haystack)
-	return ANERI_CALL(acreplace_is_match, src, haystack)
+	return ANERI_CALL(acreplace_is_match, ANERI_KEY, haystack)
 
 /// Every non-overlapping match in `haystack`, in order, as a list of `/datum/acreplace_match`.
 /datum/acreplace/proc/find(haystack) as /list
-	return ANERI_CALL(acreplace_find, src, haystack)
+	return ANERI_CALL(acreplace_find, ANERI_KEY, haystack)
 
 /// Replaces every match in `haystack` with the replacement given for its pattern.
 /datum/acreplace/proc/replace(haystack)
-	return ANERI_CALL(acreplace_replace, src, haystack)
+	return ANERI_CALL(acreplace_replace, ANERI_KEY, haystack)
 
 /// Replaces every match in `haystack` using `replacements` for this call only, in the same
 /// order as the patterns. Runtimes if the list is not exactly as long as the pattern list.
 /datum/acreplace/proc/replace_with(haystack, list/replacements)
-	return ANERI_CALL(acreplace_replace_with, src, haystack, replacements)
+	return ANERI_CALL(acreplace_replace_with, ANERI_KEY, haystack, replacements)

@@ -93,7 +93,7 @@ fn parse_match_kind(kind: Option<&str>) -> ByondResult<MatchKind> {
 /// either side, so "shion" matches in "shion's" but not in "fashion".
 #[byond_fn(name = "aneri_raw_acreplace_new")]
 pub fn acreplace_new(
-	mut src: ByondValue,
+	src: &ByondValue,
 	replacements: Vec<(String, Option<String>)>,
 	match_kind: Option<String>,
 	ascii_case_insensitive: Option<bool>,
@@ -116,48 +116,55 @@ pub fn acreplace_new(
 			replacements,
 			whole_words: whole_words.unwrap_or(false),
 		})
-		.save(&mut src)
+		.save(src)
 		.map_err(ByondError::boxed)
 }
 
 /// Deletes the automaton behind a `/datum/acreplace`.
 /// Returns false if it was already gone.
 #[byond_fn(name = "aneri_raw_acreplace_del")]
-pub fn acreplace_del(src: ByondSlotKey) -> bool {
-	INSTANCES.remove(src).is_some()
+pub fn acreplace_del(key_high: f32, key_low: f32) -> bool {
+	INSTANCES
+		.remove(ByondSlotKey::from_halves(key_high, key_low))
+		.is_some()
 }
 
 /// Whether `haystack` contains any of the patterns.
 /// Null if the `/datum/acreplace` was deleted.
 #[byond_fn(name = "aneri_raw_acreplace_is_match")]
-pub fn acreplace_is_match(src: ByondSlotKey, haystack: String) -> Option<bool> {
-	INSTANCES.with(src, |replacer| replacer.is_match(&haystack))
+pub fn acreplace_is_match(key_high: f32, key_low: f32, haystack: String) -> Option<bool> {
+	INSTANCES.with(ByondSlotKey::from_halves(key_high, key_low), |replacer| {
+		replacer.is_match(&haystack)
+	})
 }
 
 /// Every non-overlapping match in `haystack`, in order, as `/datum/acreplace_match`.
 /// Null if the `/datum/acreplace` was deleted.
 #[byond_fn(name = "aneri_raw_acreplace_find")]
-pub fn acreplace_find(src: ByondSlotKey, haystack: String) -> ByondResult<ByondValue> {
-	let found = INSTANCES.with(src, |replacer| -> ByondResult<ByondValue> {
-		let mut list = ByondValue::new_list()?;
-		for found in replacer.find_iter(&haystack) {
-			let pattern = replacer.patterns[found.pattern().as_usize()].to_byond()?;
-			let text = (&haystack[found.start()..found.end()]).to_byond()?;
-			let start = (found.start() + 1).to_byond()?;
-			let end = (found.end() + 1).to_byond()?;
-			let found = ByondValue::new("/datum/acreplace_match", [pattern, text, start, end])?;
-			list.push_list(found)?;
-		}
-		Ok(list)
-	});
+pub fn acreplace_find(key_high: f32, key_low: f32, haystack: String) -> ByondResult<ByondValue> {
+	let found = INSTANCES.with(
+		ByondSlotKey::from_halves(key_high, key_low),
+		|replacer| -> ByondResult<ByondValue> {
+			let list = ByondValue::new_list()?;
+			for found in replacer.find_iter(&haystack) {
+				let pattern = replacer.patterns[found.pattern().as_usize()].to_byond()?;
+				let text = (&haystack[found.start()..found.end()]).to_byond()?;
+				let start = (found.start() + 1).to_byond()?;
+				let end = (found.end() + 1).to_byond()?;
+				let found = ByondValue::new("/datum/acreplace_match", [pattern, text, start, end])?;
+				list.push_list(found)?;
+			}
+			Ok(list)
+		},
+	);
 	found.unwrap_or(Ok(ByondValue::NULL))
 }
 
 /// Replaces every match in `haystack` with the replacement given for its pattern in `New()`.
 /// Null if the `/datum/acreplace` was deleted.
 #[byond_fn(name = "aneri_raw_acreplace_replace")]
-pub fn acreplace_replace(src: ByondSlotKey, haystack: String) -> Option<String> {
-	INSTANCES.with(src, |replacer| {
+pub fn acreplace_replace(key_high: f32, key_low: f32, haystack: String) -> Option<String> {
+	INSTANCES.with(ByondSlotKey::from_halves(key_high, key_low), |replacer| {
 		replacer.replace(&haystack, &replacer.replacements)
 	})
 }
@@ -167,12 +174,13 @@ pub fn acreplace_replace(src: ByondSlotKey, haystack: String) -> Option<String> 
 /// Null if the `/datum/acreplace` was deleted.
 #[byond_fn(name = "aneri_raw_acreplace_replace_with")]
 pub fn acreplace_replace_with(
-	src: ByondSlotKey,
+	key_high: f32,
+	key_low: f32,
 	haystack: String,
 	replacements: Vec<String>,
 ) -> ByondResult<Option<String>> {
 	INSTANCES
-		.with(src, |replacer| {
+		.with(ByondSlotKey::from_halves(key_high, key_low), |replacer| {
 			let expected = replacer.automaton.patterns_len();
 			if replacements.len() != expected {
 				return Err(ByondError::boxed(std::io::Error::other(format!(

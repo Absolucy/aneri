@@ -2,7 +2,7 @@
 // Define ANERI before including this file to change where the library is loaded from.
 
 #ifndef ANERI
-#define ANERI (world.system_type == MS_WINDOWS ? "aneri" : "libaneri")
+#define ANERI (world.system_type == MS_WINDOWS ? "aneri" : "./libaneri.so")
 #endif
 
 // OpenDream has no load_ext, so look the function up on every call there
@@ -36,7 +36,7 @@
 /// Arguments:
 /// * secure - (optional) Use the slower, cryptographically secure generator, default false.
 ///
-/// Rust: `fn random_int_signed(secure: Option<bool>) -> i32`
+/// Rust: `fn random_int_signed(secure: Option<bool>) -> f32`
 #define aneri_rand_int(secure...) __ANERI_EXT(__aneri_random_int_signed, "byond:random_int_signed")(secure)
 /* This comment bypasses grep checks */ var/static/__aneri_random_int_signed
 
@@ -69,29 +69,29 @@
 /// Arguments:
 /// * secure - (optional) Use the slower, cryptographically secure generator, default false.
 ///
-/// Rust: `fn random_int_unsigned(secure: Option<bool>) -> u32`
+/// Rust: `fn random_int_unsigned(secure: Option<bool>) -> f32`
 #define aneri_rand_uint(secure...) __ANERI_EXT(__aneri_random_int_unsigned, "byond:random_int_unsigned")(secure)
 /* This comment bypasses grep checks */ var/static/__aneri_random_int_unsigned
 
 /// Deletes the automaton behind a `/datum/acreplace`.
 /// Returns false if it was already gone.
 ///
-/// Rust: `fn acreplace_del(src: ByondSlotKey) -> bool`
-#define aneri_raw_acreplace_del(src) __ANERI_EXT(__aneri_acreplace_del, "byond:acreplace_del")(src)
+/// Rust: `fn acreplace_del(key_high: f32, key_low: f32) -> bool`
+#define aneri_raw_acreplace_del(key_high, key_low) __ANERI_EXT(__aneri_acreplace_del, "byond:acreplace_del")(key_high, key_low)
 /* This comment bypasses grep checks */ var/static/__aneri_acreplace_del
 
 /// Every non-overlapping match in `haystack`, in order, as `/datum/acreplace_match`.
 /// Null if the `/datum/acreplace` was deleted.
 ///
-/// Rust: `fn acreplace_find(src: ByondSlotKey, haystack: String) -> ByondResult<ByondValue>`
-#define aneri_raw_acreplace_find(src, haystack) __ANERI_EXT(__aneri_acreplace_find, "byond:acreplace_find")(src, haystack)
+/// Rust: `fn acreplace_find(key_high: f32, key_low: f32, haystack: String) -> ByondResult<ByondValue>`
+#define aneri_raw_acreplace_find(key_high, key_low, haystack) __ANERI_EXT(__aneri_acreplace_find, "byond:acreplace_find")(key_high, key_low, haystack)
 /* This comment bypasses grep checks */ var/static/__aneri_acreplace_find
 
 /// Whether `haystack` contains any of the patterns.
 /// Null if the `/datum/acreplace` was deleted.
 ///
-/// Rust: `fn acreplace_is_match(src: ByondSlotKey, haystack: String) -> Option<bool>`
-#define aneri_raw_acreplace_is_match(src, haystack) __ANERI_EXT(__aneri_acreplace_is_match, "byond:acreplace_is_match")(src, haystack)
+/// Rust: `fn acreplace_is_match(key_high: f32, key_low: f32, haystack: String) -> Option<bool>`
+#define aneri_raw_acreplace_is_match(key_high, key_low, haystack) __ANERI_EXT(__aneri_acreplace_is_match, "byond:acreplace_is_match")(key_high, key_low, haystack)
 /* This comment bypasses grep checks */ var/static/__aneri_acreplace_is_match
 
 /// Builds the automaton behind a `/datum/acreplace` and stores its key on `src`.
@@ -109,23 +109,23 @@
 /// * ascii_case_insensitive - (optional)
 /// * whole_words - (optional)
 ///
-/// Rust: `fn acreplace_new(mut src: ByondValue, replacements: Vec<(String, Option<String>)>, match_kind: Option<String>, ascii_case_insensitive: Option<bool>, whole_words: Option<bool>) -> ByondResult<()>`
+/// Rust: `fn acreplace_new(src: &ByondValue, replacements: Vec<(String, Option<String>)>, match_kind: Option<String>, ascii_case_insensitive: Option<bool>, whole_words: Option<bool>) -> ByondResult<()>`
 #define aneri_raw_acreplace_new(src, replacements, match_kind...) __ANERI_EXT(__aneri_acreplace_new, "byond:acreplace_new")(src, replacements, match_kind)
 /* This comment bypasses grep checks */ var/static/__aneri_acreplace_new
 
 /// Replaces every match in `haystack` with the replacement given for its pattern in `New()`.
 /// Null if the `/datum/acreplace` was deleted.
 ///
-/// Rust: `fn acreplace_replace(src: ByondSlotKey, haystack: String) -> Option<String>`
-#define aneri_raw_acreplace_replace(src, haystack) __ANERI_EXT(__aneri_acreplace_replace, "byond:acreplace_replace")(src, haystack)
+/// Rust: `fn acreplace_replace(key_high: f32, key_low: f32, haystack: String) -> Option<String>`
+#define aneri_raw_acreplace_replace(key_high, key_low, haystack) __ANERI_EXT(__aneri_acreplace_replace, "byond:acreplace_replace")(key_high, key_low, haystack)
 /* This comment bypasses grep checks */ var/static/__aneri_acreplace_replace
 
 /// Like replacing with the replacements from `New()`, but with a list for this call only, in the
 /// same order as the patterns. Runtimes if the list is not exactly as long as the pattern list.
 /// Null if the `/datum/acreplace` was deleted.
 ///
-/// Rust: `fn acreplace_replace_with(src: ByondSlotKey, haystack: String, replacements: Vec<String>) -> ByondResult<Option<String>>`
-#define aneri_raw_acreplace_replace_with(src, haystack, replacements) __ANERI_EXT(__aneri_acreplace_replace_with, "byond:acreplace_replace_with")(src, haystack, replacements)
+/// Rust: `fn acreplace_replace_with(key_high: f32, key_low: f32, haystack: String, replacements: Vec<String>) -> ByondResult<Option<String>>`
+#define aneri_raw_acreplace_replace_with(key_high, key_low, haystack, replacements) __ANERI_EXT(__aneri_acreplace_replace_with, "byond:acreplace_replace_with")(key_high, key_low, haystack, replacements)
 /* This comment bypasses grep checks */ var/static/__aneri_acreplace_replace_with
 
 /// The Cargo features this build was compiled with, comma-separated.
@@ -248,182 +248,183 @@
 /// `aneri_rand_pick` on a `/datum/rng`.
 /// Null if the generator was deleted.
 ///
-/// Rust: `fn instanced_pick(src: ByondSlotKey, options: ByondValue) -> ByondResult<Option<ByondValue>>`
-#define aneri_raw_instanced_pick(src, options) __ANERI_EXT(__aneri_instanced_pick, "byond:instanced_pick")(src, options)
+/// Rust: `fn instanced_pick(key_high: f32, key_low: f32, options: &ByondValue) -> ByondResult<Option<ByondValue>>`
+#define aneri_raw_instanced_pick(key_high, key_low, options) __ANERI_EXT(__aneri_instanced_pick, "byond:instanced_pick")(key_high, key_low, options)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_pick
 
 /// `aneri_rand_pick_weighted` on a `/datum/rng`.
 /// Null if the generator was deleted.
 ///
-/// Rust: `fn instanced_pick_weighted(src: ByondSlotKey, options: ByondValue) -> ByondResult<Option<ByondValue>>`
-#define aneri_raw_instanced_pick_weighted(src, options) __ANERI_EXT(__aneri_instanced_pick_weighted, "byond:instanced_pick_weighted")(src, options)
+/// Rust: `fn instanced_pick_weighted(key_high: f32, key_low: f32, options: &ByondValue) -> ByondResult<Option<ByondValue>>`
+#define aneri_raw_instanced_pick_weighted(key_high, key_low, options) __ANERI_EXT(__aneri_instanced_pick_weighted, "byond:instanced_pick_weighted")(key_high, key_low, options)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_pick_weighted
 
 /// `aneri_rand_prob` on a `/datum/rng`.
 /// Null if the generator was deleted.
 ///
-/// Rust: `fn instanced_prob(src: ByondSlotKey, probability: f64) -> Option<bool>`
-#define aneri_raw_instanced_prob(src, probability) __ANERI_EXT(__aneri_instanced_prob, "byond:instanced_prob")(src, probability)
+/// Rust: `fn instanced_prob(key_high: f32, key_low: f32, probability: f64) -> Option<bool>`
+#define aneri_raw_instanced_prob(key_high, key_low, probability) __ANERI_EXT(__aneri_instanced_prob, "byond:instanced_prob")(key_high, key_low, probability)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_prob
 
 /// `aneri_rand_prob_ratio` on a `/datum/rng`.
 /// Null if the generator was deleted.
 ///
-/// Rust: `fn instanced_prob_ratio(src: ByondSlotKey, numerator: u32, denominator: u32) -> Option<bool>`
-#define aneri_raw_instanced_prob_ratio(src, numerator, denominator) __ANERI_EXT(__aneri_instanced_prob_ratio, "byond:instanced_prob_ratio")(src, numerator, denominator)
+/// Rust: `fn instanced_prob_ratio(key_high: f32, key_low: f32, numerator: u32, denominator: u32) -> Option<bool>`
+#define aneri_raw_instanced_prob_ratio(key_high, key_low, numerator, denominator) __ANERI_EXT(__aneri_instanced_prob_ratio, "byond:instanced_prob_ratio")(key_high, key_low, numerator, denominator)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_prob_ratio
 
 /// `aneri_rand_byte` on a `/datum/rng`.
 /// Null if the generator was deleted.
 ///
-/// Rust: `fn instanced_random_byte(src: ByondSlotKey) -> Option<u8>`
-#define aneri_raw_instanced_random_byte(src) __ANERI_EXT(__aneri_instanced_random_byte, "byond:instanced_random_byte")(src)
+/// Rust: `fn instanced_random_byte(key_high: f32, key_low: f32) -> Option<u8>`
+#define aneri_raw_instanced_random_byte(key_high, key_low) __ANERI_EXT(__aneri_instanced_random_byte, "byond:instanced_random_byte")(key_high, key_low)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_random_byte
 
 /// `aneri_rand_float` on a `/datum/rng`.
 /// Null if the generator was deleted.
 ///
-/// Rust: `fn instanced_random_float(src: ByondSlotKey) -> Option<f32>`
-#define aneri_raw_instanced_random_float(src) __ANERI_EXT(__aneri_instanced_random_float, "byond:instanced_random_float")(src)
+/// Rust: `fn instanced_random_float(key_high: f32, key_low: f32) -> Option<f32>`
+#define aneri_raw_instanced_random_float(key_high, key_low) __ANERI_EXT(__aneri_instanced_random_float, "byond:instanced_random_float")(key_high, key_low)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_random_float
 
 /// `aneri_rand_int` on a `/datum/rng`.
 /// Null if the generator was deleted.
 ///
-/// Rust: `fn instanced_random_int_signed(src: ByondSlotKey) -> Option<i32>`
-#define aneri_raw_instanced_random_int_signed(src) __ANERI_EXT(__aneri_instanced_random_int_signed, "byond:instanced_random_int_signed")(src)
+/// Rust: `fn instanced_random_int_signed(key_high: f32, key_low: f32) -> Option<f32>`
+#define aneri_raw_instanced_random_int_signed(key_high, key_low) __ANERI_EXT(__aneri_instanced_random_int_signed, "byond:instanced_random_int_signed")(key_high, key_low)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_random_int_signed
 
 /// `aneri_rand_uint` on a `/datum/rng`.
 /// Null if the generator was deleted.
 ///
-/// Rust: `fn instanced_random_int_unsigned(src: ByondSlotKey) -> Option<u32>`
-#define aneri_raw_instanced_random_int_unsigned(src) __ANERI_EXT(__aneri_instanced_random_int_unsigned, "byond:instanced_random_int_unsigned")(src)
+/// Rust: `fn instanced_random_int_unsigned(key_high: f32, key_low: f32) -> Option<f32>`
+#define aneri_raw_instanced_random_int_unsigned(key_high, key_low) __ANERI_EXT(__aneri_instanced_random_int_unsigned, "byond:instanced_random_int_unsigned")(key_high, key_low)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_random_int_unsigned
 
 /// `aneri_rand_ranged_int` on a `/datum/rng`.
 /// Null if the generator was deleted.
 ///
-/// Rust: `fn instanced_random_range_int_signed(src: ByondSlotKey, min: i32, max: i32) -> Option<i32>`
-#define aneri_raw_instanced_random_range_int_signed(src, min, max) __ANERI_EXT(__aneri_instanced_random_range_int_signed, "byond:instanced_random_range_int_signed")(src, min, max)
+/// Rust: `fn instanced_random_range_int_signed(key_high: f32, key_low: f32, min: i32, max: i32) -> Option<i32>`
+#define aneri_raw_instanced_random_range_int_signed(key_high, key_low, min, max) __ANERI_EXT(__aneri_instanced_random_range_int_signed, "byond:instanced_random_range_int_signed")(key_high, key_low, min, max)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_random_range_int_signed
 
 /// `aneri_rand_ranged_uint` on a `/datum/rng`.
 /// Null if the generator was deleted.
 ///
-/// Rust: `fn instanced_random_range_int_unsigned(src: ByondSlotKey, min: u32, max: u32) -> Option<u32>`
-#define aneri_raw_instanced_random_range_int_unsigned(src, min, max) __ANERI_EXT(__aneri_instanced_random_range_int_unsigned, "byond:instanced_random_range_int_unsigned")(src, min, max)
+/// Rust: `fn instanced_random_range_int_unsigned(key_high: f32, key_low: f32, min: u32, max: u32) -> Option<u32>`
+#define aneri_raw_instanced_random_range_int_unsigned(key_high, key_low, min, max) __ANERI_EXT(__aneri_instanced_random_range_int_unsigned, "byond:instanced_random_range_int_unsigned")(key_high, key_low, min, max)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_random_range_int_unsigned
 
 /// `aneri_rand_string` on a `/datum/rng`.
 /// Null if the generator was deleted.
 ///
-/// Rust: `fn instanced_random_string_alphanumeric(src: ByondSlotKey, length: usize) -> Option<String>`
-#define aneri_raw_instanced_random_string_alphanumeric(src, length) __ANERI_EXT(__aneri_instanced_random_string_alphanumeric, "byond:instanced_random_string_alphanumeric")(src, length)
+/// Rust: `fn instanced_random_string_alphanumeric(key_high: f32, key_low: f32, length: usize) -> Option<String>`
+#define aneri_raw_instanced_random_string_alphanumeric(key_high, key_low, length) __ANERI_EXT(__aneri_instanced_random_string_alphanumeric, "byond:instanced_random_string_alphanumeric")(key_high, key_low, length)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_random_string_alphanumeric
 
 /// `aneri_regex_find` on a `/datum/regex`.
 /// Null if the regex was deleted.
 ///
-/// Rust: `fn instanced_regex_find(src: ByondSlotKey, haystack: String) -> ByondResult<ByondValue>`
-#define aneri_raw_instanced_regex_find(src, haystack) __ANERI_EXT(__aneri_instanced_regex_find, "byond:instanced_regex_find")(src, haystack)
+/// Rust: `fn instanced_regex_find(key_high: f32, key_low: f32, haystack: String) -> ByondResult<ByondValue>`
+#define aneri_raw_instanced_regex_find(key_high, key_low, haystack) __ANERI_EXT(__aneri_instanced_regex_find, "byond:instanced_regex_find")(key_high, key_low, haystack)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_regex_find
 
 /// `aneri_regex_is_match` on a `/datum/regex`.
 /// Null if the regex was deleted.
 ///
-/// Rust: `fn instanced_regex_is_match(src: ByondSlotKey, haystack: String) -> Option<bool>`
-#define aneri_raw_instanced_regex_is_match(src, haystack) __ANERI_EXT(__aneri_instanced_regex_is_match, "byond:instanced_regex_is_match")(src, haystack)
+/// Rust: `fn instanced_regex_is_match(key_high: f32, key_low: f32, haystack: String) -> Option<bool>`
+#define aneri_raw_instanced_regex_is_match(key_high, key_low, haystack) __ANERI_EXT(__aneri_instanced_regex_is_match, "byond:instanced_regex_is_match")(key_high, key_low, haystack)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_regex_is_match
 
 /// `aneri_regex_replace` on a `/datum/regex`.
 /// Null if the regex was deleted.
 ///
-/// Rust: `fn instanced_regex_replace(src: ByondSlotKey, haystack: String, with: String) -> ByondResult<ByondValue>`
-#define aneri_raw_instanced_regex_replace(src, haystack, with) __ANERI_EXT(__aneri_instanced_regex_replace, "byond:instanced_regex_replace")(src, haystack, with)
+/// Rust: `fn instanced_regex_replace(key_high: f32, key_low: f32, haystack: String, with: String) -> ByondResult<ByondValue>`
+#define aneri_raw_instanced_regex_replace(key_high, key_low, haystack, with) __ANERI_EXT(__aneri_instanced_regex_replace, "byond:instanced_regex_replace")(key_high, key_low, haystack, with)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_regex_replace
 
 /// `aneri_regex_replace_all` on a `/datum/regex`.
 /// Null if the regex was deleted.
 ///
-/// Rust: `fn instanced_regex_replace_all(src: ByondSlotKey, haystack: String, with: String) -> ByondResult<ByondValue>`
-#define aneri_raw_instanced_regex_replace_all(src, haystack, with) __ANERI_EXT(__aneri_instanced_regex_replace_all, "byond:instanced_regex_replace_all")(src, haystack, with)
+/// Rust: `fn instanced_regex_replace_all(key_high: f32, key_low: f32, haystack: String, with: String) -> ByondResult<ByondValue>`
+#define aneri_raw_instanced_regex_replace_all(key_high, key_low, haystack, with) __ANERI_EXT(__aneri_instanced_regex_replace_all, "byond:instanced_regex_replace_all")(key_high, key_low, haystack, with)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_regex_replace_all
 
 /// `aneri_regex_split` on a `/datum/regex`.
 /// Null if the regex was deleted.
 ///
-/// Rust: `fn instanced_regex_split(src: ByondSlotKey, haystack: String) -> ByondResult<ByondValue>`
-#define aneri_raw_instanced_regex_split(src, haystack) __ANERI_EXT(__aneri_instanced_regex_split, "byond:instanced_regex_split")(src, haystack)
+/// Rust: `fn instanced_regex_split(key_high: f32, key_low: f32, haystack: String) -> ByondResult<ByondValue>`
+#define aneri_raw_instanced_regex_split(key_high, key_low, haystack) __ANERI_EXT(__aneri_instanced_regex_split, "byond:instanced_regex_split")(key_high, key_low, haystack)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_regex_split
 
 /// `aneri_regex_splitn` on a `/datum/regex`.
 /// Null if the regex was deleted.
 ///
-/// Rust: `fn instanced_regex_splitn(src: ByondSlotKey, haystack: String, limit: usize) -> ByondResult<ByondValue>`
-#define aneri_raw_instanced_regex_splitn(src, haystack, limit) __ANERI_EXT(__aneri_instanced_regex_splitn, "byond:instanced_regex_splitn")(src, haystack, limit)
+/// Rust: `fn instanced_regex_splitn(key_high: f32, key_low: f32, haystack: String, limit: usize) -> ByondResult<ByondValue>`
+#define aneri_raw_instanced_regex_splitn(key_high, key_low, haystack, limit) __ANERI_EXT(__aneri_instanced_regex_splitn, "byond:instanced_regex_splitn")(key_high, key_low, haystack, limit)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_regex_splitn
 
 /// `aneri_rand_replace_chars_prob` on a `/datum/rng`.
 /// Null if the generator was deleted.
 ///
 /// Arguments:
-/// * src
+/// * key_high
+/// * key_low
 /// * input
 /// * replacement
 /// * prob
 /// * skip_whitespace - (optional)
 ///
-/// Rust: `fn instanced_replace_chars_prob(src: ByondSlotKey, input: String, replacement: String, prob: f32, skip_whitespace: Option<bool>) -> Option<String>`
-#define aneri_raw_instanced_replace_chars_prob(src, input, replacement, prob, skip_whitespace...) __ANERI_EXT(__aneri_instanced_replace_chars_prob, "byond:instanced_replace_chars_prob")(src, input, replacement, prob, skip_whitespace)
+/// Rust: `fn instanced_replace_chars_prob(key_high: f32, key_low: f32, input: String, replacement: String, prob: f32, skip_whitespace: Option<bool>) -> Option<String>`
+#define aneri_raw_instanced_replace_chars_prob(key_high, key_low, input, replacement, prob, skip_whitespace...) __ANERI_EXT(__aneri_instanced_replace_chars_prob, "byond:instanced_replace_chars_prob")(key_high, key_low, input, replacement, prob, skip_whitespace)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_replace_chars_prob
 
 /// Deletes the stopwatch behind a `/datum/instant`.
 /// Returns false if it was already gone.
 ///
-/// Rust: `fn instant_del(src: ByondSlotKey) -> bool`
-#define aneri_raw_instant_del(src) __ANERI_EXT(__aneri_instant_del, "byond:instant_del")(src)
+/// Rust: `fn instant_del(key_high: f32, key_low: f32) -> bool`
+#define aneri_raw_instant_del(key_high, key_low) __ANERI_EXT(__aneri_instant_del, "byond:instant_del")(key_high, key_low)
 /* This comment bypasses grep checks */ var/static/__aneri_instant_del
 
 /// Microseconds since the stopwatch started or was reset.
 /// Null if it was deleted.
 ///
-/// Rust: `fn instant_microseconds(src: ByondSlotKey) -> Option<f64>`
-#define aneri_raw_instant_microseconds(src) __ANERI_EXT(__aneri_instant_microseconds, "byond:instant_microseconds")(src)
+/// Rust: `fn instant_microseconds(key_high: f32, key_low: f32) -> Option<f64>`
+#define aneri_raw_instant_microseconds(key_high, key_low) __ANERI_EXT(__aneri_instant_microseconds, "byond:instant_microseconds")(key_high, key_low)
 /* This comment bypasses grep checks */ var/static/__aneri_instant_microseconds
 
 /// Milliseconds since the stopwatch started or was reset.
 /// Null if it was deleted.
 ///
-/// Rust: `fn instant_milliseconds(src: ByondSlotKey) -> Option<f64>`
-#define aneri_raw_instant_milliseconds(src) __ANERI_EXT(__aneri_instant_milliseconds, "byond:instant_milliseconds")(src)
+/// Rust: `fn instant_milliseconds(key_high: f32, key_low: f32) -> Option<f64>`
+#define aneri_raw_instant_milliseconds(key_high, key_low) __ANERI_EXT(__aneri_instant_milliseconds, "byond:instant_milliseconds")(key_high, key_low)
 /* This comment bypasses grep checks */ var/static/__aneri_instant_milliseconds
 
 /// Nanoseconds since the stopwatch started or was reset.
 /// Null if it was deleted.
 ///
-/// Rust: `fn instant_nanoseconds(src: ByondSlotKey) -> Option<f64>`
-#define aneri_raw_instant_nanoseconds(src) __ANERI_EXT(__aneri_instant_nanoseconds, "byond:instant_nanoseconds")(src)
+/// Rust: `fn instant_nanoseconds(key_high: f32, key_low: f32) -> Option<f64>`
+#define aneri_raw_instant_nanoseconds(key_high, key_low) __ANERI_EXT(__aneri_instant_nanoseconds, "byond:instant_nanoseconds")(key_high, key_low)
 /* This comment bypasses grep checks */ var/static/__aneri_instant_nanoseconds
 
 /// Starts the stopwatch behind a `/datum/instant` and stores its key on `src`.
 ///
-/// Rust: `fn instant_new(mut src: ByondValue) -> ByondResult<()>`
+/// Rust: `fn instant_new(src: &ByondValue) -> ByondResult<()>`
 #define aneri_raw_instant_new(src) __ANERI_EXT(__aneri_instant_new, "byond:instant_new")(src)
 /* This comment bypasses grep checks */ var/static/__aneri_instant_new
 
 /// Restarts the stopwatch from 0.
 /// Returns false if it was deleted.
 ///
-/// Rust: `fn instant_reset(src: ByondSlotKey) -> bool`
-#define aneri_raw_instant_reset(src) __ANERI_EXT(__aneri_instant_reset, "byond:instant_reset")(src)
+/// Rust: `fn instant_reset(key_high: f32, key_low: f32) -> bool`
+#define aneri_raw_instant_reset(key_high, key_low) __ANERI_EXT(__aneri_instant_reset, "byond:instant_reset")(key_high, key_low)
 /* This comment bypasses grep checks */ var/static/__aneri_instant_reset
 
 /// Seconds since the stopwatch started or was reset, with a fraction.
 /// Null if it was deleted.
 ///
-/// Rust: `fn instant_seconds(src: ByondSlotKey) -> Option<f32>`
-#define aneri_raw_instant_seconds(src) __ANERI_EXT(__aneri_instant_seconds, "byond:instant_seconds")(src)
+/// Rust: `fn instant_seconds(key_high: f32, key_low: f32) -> Option<f32>`
+#define aneri_raw_instant_seconds(key_high, key_low) __ANERI_EXT(__aneri_instant_seconds, "byond:instant_seconds")(key_high, key_low)
 /* This comment bypasses grep checks */ var/static/__aneri_instant_seconds
 
 /// Generates a procedural dungeon map using BSP tree partitioning, prefab placement,
@@ -557,7 +558,7 @@
 /// * options
 /// * secure - (optional) Use the slower, cryptographically secure generator, default false.
 ///
-/// Rust: `fn pick(options: ByondValue, secure: Option<bool>) -> ByondResult<ByondValue>`
+/// Rust: `fn pick(options: &ByondValue, secure: Option<bool>) -> ByondResult<ByondValue>`
 #define aneri_raw_pick(options, secure...) __ANERI_EXT(__aneri_pick, "byond:pick")(options, secure)
 /* This comment bypasses grep checks */ var/static/__aneri_pick
 
@@ -570,7 +571,7 @@
 /// * options
 /// * secure - (optional) Use the slower, cryptographically secure generator, default false.
 ///
-/// Rust: `fn pick_weighted(options: ByondValue, secure: Option<bool>) -> ByondResult<ByondValue>`
+/// Rust: `fn pick_weighted(options: &ByondValue, secure: Option<bool>) -> ByondResult<ByondValue>`
 #define aneri_raw_pick_weighted(options, secure...) __ANERI_EXT(__aneri_pick_weighted, "byond:pick_weighted")(options, secure)
 /* This comment bypasses grep checks */ var/static/__aneri_pick_weighted
 
@@ -613,8 +614,8 @@
 /// Deletes the compiled pattern behind a `/datum/regex`.
 /// Returns false if it was already gone.
 ///
-/// Rust: `fn regex_del(src: ByondSlotKey) -> bool`
-#define aneri_raw_regex_del(src) __ANERI_EXT(__aneri_regex_del, "byond:regex_del")(src)
+/// Rust: `fn regex_del(key_high: f32, key_low: f32) -> bool`
+#define aneri_raw_regex_del(key_high, key_low) __ANERI_EXT(__aneri_regex_del, "byond:regex_del")(key_high, key_low)
 /* This comment bypasses grep checks */ var/static/__aneri_regex_del
 
 /// Every match of `regex` in `haystack`, as a list of `/datum/regex_match`.
@@ -628,7 +629,7 @@
 /// Compiles the pattern behind a `/datum/regex` and stores its key on `src`.
 /// Runtimes on an invalid pattern.
 ///
-/// Rust: `fn regex_new(mut src: ByondValue, regex: String) -> ByondResult<()>`
+/// Rust: `fn regex_new(src: &ByondValue, regex: String) -> ByondResult<()>`
 #define aneri_raw_regex_new(src, regex) __ANERI_EXT(__aneri_regex_new, "byond:regex_new")(src, regex)
 /* This comment bypasses grep checks */ var/static/__aneri_regex_new
 
@@ -656,8 +657,8 @@
 /// Deletes the generator behind a `/datum/rng`.
 /// Returns false if it was already gone.
 ///
-/// Rust: `fn rng_del(src: ByondSlotKey) -> bool`
-#define aneri_raw_rng_del(src) __ANERI_EXT(__aneri_rng_del, "byond:rng_del")(src)
+/// Rust: `fn rng_del(key_high: f32, key_low: f32) -> bool`
+#define aneri_raw_rng_del(key_high, key_low) __ANERI_EXT(__aneri_rng_del, "byond:rng_del")(key_high, key_low)
 /* This comment bypasses grep checks */ var/static/__aneri_rng_del
 
 /// Creates the generator behind a `/datum/rng` and stores its key on `src`.
@@ -667,7 +668,7 @@
 /// * secure - (optional) Use the slower, cryptographically secure generator, default false.
 /// * seed - (optional) The same seed always gives the same numbers. Null picks a random seed.
 ///
-/// Rust: `fn rng_new(mut src: ByondValue, secure: Option<bool>, seed: Option<u32>) -> ByondResult<()>`
+/// Rust: `fn rng_new(src: &ByondValue, secure: Option<bool>, seed: Option<u32>) -> ByondResult<()>`
 #define aneri_raw_rng_new(src, secure...) __ANERI_EXT(__aneri_rng_new, "byond:rng_new")(src, secure)
 /* This comment bypasses grep checks */ var/static/__aneri_rng_new
 
@@ -691,7 +692,7 @@
 /// * argument_sets - A list of argument lists, each like `aneri_raw_sql_execute`'s `arguments`.
 /// * timeout - (optional) Seconds for getting a connection plus running every set. Null waits forever.
 ///
-/// Rust: `fn sql_batch(mode: u8, pool: Option<ByondSlotKey>, transaction: Option<ByondSlotKey>, sql: String, argument_sets: ByondValue, timeout: Option<f32>) -> ByondResult<ByondValue>`
+/// Rust: `fn sql_batch(mode: u8, pool: Option<ByondSlotKey>, transaction: Option<ByondSlotKey>, sql: String, argument_sets: &ByondValue, timeout: Option<f32>) -> ByondResult<ByondValue>`
 #define aneri_raw_sql_batch(mode, pool, transaction, sql, argument_sets, timeout...) __ANERI_EXT(__aneri_sql_batch, "byond:sql_batch")(mode, pool, transaction, sql, argument_sets, timeout)
 /* This comment bypasses grep checks */ var/static/__aneri_sql_batch
 
@@ -713,7 +714,7 @@
 /// * arguments - A list of values for `?` placeholders, or an assoc list for `:name` ones.
 /// * timeout - (optional) Seconds for getting a connection plus running the query. Null waits forever.
 ///
-/// Rust: `fn sql_execute(mode: u8, pool: Option<ByondSlotKey>, transaction: Option<ByondSlotKey>, sql: String, arguments: ByondValue, timeout: Option<f32>) -> ByondResult<ByondValue>`
+/// Rust: `fn sql_execute(mode: u8, pool: Option<ByondSlotKey>, transaction: Option<ByondSlotKey>, sql: String, arguments: &ByondValue, timeout: Option<f32>) -> ByondResult<ByondValue>`
 #define aneri_raw_sql_execute(mode, pool, transaction, sql, arguments, timeout...) __ANERI_EXT(__aneri_sql_execute, "byond:sql_execute")(mode, pool, transaction, sql, arguments, timeout)
 /* This comment bypasses grep checks */ var/static/__aneri_sql_execute
 
@@ -737,14 +738,14 @@
 /// * special_columns - (optional) Column name to SQL expression used for every row. Each `?` in it is that row's value for the column.
 /// * timeout - (optional) Seconds for getting a connection plus running the query. Null waits forever.
 ///
-/// Rust: `fn sql_insert(mode: u8, pool: Option<ByondSlotKey>, transaction: Option<ByondSlotKey>, table: String, rows: ByondValue, duplicate_key: ByondValue, ignore_errors: bool, special_columns: Option<Vec<(String, String)>>, timeout: Option<f32>) -> ByondResult<ByondValue>`
+/// Rust: `fn sql_insert(mode: u8, pool: Option<ByondSlotKey>, transaction: Option<ByondSlotKey>, table: String, rows: &ByondValue, duplicate_key: &ByondValue, ignore_errors: bool, special_columns: Option<Vec<(String, String)>>, timeout: Option<f32>) -> ByondResult<ByondValue>`
 #define aneri_raw_sql_insert(mode, pool, transaction, table, rows, duplicate_key, ignore_errors, special_columns...) __ANERI_EXT(__aneri_sql_insert, "byond:sql_insert")(mode, pool, transaction, table, rows, duplicate_key, ignore_errors, special_columns)
 /* This comment bypasses grep checks */ var/static/__aneri_sql_insert
 
 /// Closes a pool. Queries already running on it still finish.
 ///
-/// Rust: `fn sql_pool_del(src: ByondSlotKey) -> bool`
-#define aneri_raw_sql_pool_del(src) __ANERI_EXT(__aneri_sql_pool_del, "byond:sql_pool_del")(src)
+/// Rust: `fn sql_pool_del(key_high: f32, key_low: f32) -> bool`
+#define aneri_raw_sql_pool_del(key_high, key_low) __ANERI_EXT(__aneri_sql_pool_del, "byond:sql_pool_del")(key_high, key_low)
 /* This comment bypasses grep checks */ var/static/__aneri_sql_pool_del
 
 /// Creates the pool behind a `/datum/sql_pool` and stores its key on `src`.
@@ -763,7 +764,7 @@
 /// * tls_ca_file - Extra CA certificate file to trust, for a self-signed server.
 /// * tls_insecure - Accept any server certificate.
 ///
-/// Rust: `fn sql_pool_new(mut src: ByondValue, host: String, port: u16, user: Option<String>, password: Option<String>, database: Option<String>, min_connections: usize, max_connections: usize, tls: bool, tls_ca_file: Option<PathBuf>, tls_insecure: bool) -> ByondResult<()>`
+/// Rust: `fn sql_pool_new(src: &ByondValue, host: String, port: u16, user: Option<String>, password: Option<String>, database: Option<String>, min_connections: usize, max_connections: usize, tls: bool, tls_ca_file: Option<PathBuf>, tls_insecure: bool) -> ByondResult<()>`
 #define aneri_raw_sql_pool_new(src, host, port, user, password, database, min_connections, max_connections, tls, tls_ca_file, tls_insecure) __ANERI_EXT(__aneri_sql_pool_new, "byond:sql_pool_new")(src, host, port, user, password, database, min_connections, max_connections, tls, tls_ca_file, tls_insecure)
 /* This comment bypasses grep checks */ var/static/__aneri_sql_pool_new
 
@@ -784,20 +785,21 @@
 /// Statements already started still run,
 /// then it rolls back unless it was committed.
 ///
-/// Rust: `fn sql_transaction_del(src: ByondSlotKey) -> bool`
-#define aneri_raw_sql_transaction_del(src) __ANERI_EXT(__aneri_sql_transaction_del, "byond:sql_transaction_del")(src)
+/// Rust: `fn sql_transaction_del(key_high: f32, key_low: f32) -> bool`
+#define aneri_raw_sql_transaction_del(key_high, key_low) __ANERI_EXT(__aneri_sql_transaction_del, "byond:sql_transaction_del")(key_high, key_low)
 /* This comment bypasses grep checks */ var/static/__aneri_sql_transaction_del
 
 /// Commits or rolls back a transaction in the background.
 /// Returns an id for `/proc/__aneri_sql_finish`.
 ///
 /// Arguments:
-/// * transaction
+/// * key_high
+/// * key_low
 /// * commit
 /// * timeout - (optional)
 ///
-/// Rust: `fn sql_transaction_end(transaction: Option<ByondSlotKey>, commit: bool, timeout: Option<f32>) -> String`
-#define aneri_raw_sql_transaction_end(transaction, commit, timeout...) __ANERI_EXT(__aneri_sql_transaction_end, "byond:sql_transaction_end")(transaction, commit, timeout)
+/// Rust: `fn sql_transaction_end(key_high: f32, key_low: f32, commit: bool, timeout: Option<f32>) -> String`
+#define aneri_raw_sql_transaction_end(key_high, key_low, commit, timeout...) __ANERI_EXT(__aneri_sql_transaction_end, "byond:sql_transaction_end")(key_high, key_low, commit, timeout)
 /* This comment bypasses grep checks */ var/static/__aneri_sql_transaction_end
 
 /// Starts a transaction on a pool, for a `/datum/sql_transaction`.
@@ -808,7 +810,7 @@
 /// * timeout - (optional) Seconds to get a connection and begin.
 /// * idle_timeout - (optional) Seconds with no new statement before it rolls back by itself.
 ///
-/// Rust: `fn sql_transaction_new(mut src: ByondValue, pool: Option<ByondSlotKey>, timeout: Option<f32>, idle_timeout: Option<f32>) -> ByondResult<()>`
+/// Rust: `fn sql_transaction_new(src: &ByondValue, pool: Option<ByondSlotKey>, timeout: Option<f32>, idle_timeout: Option<f32>) -> ByondResult<()>`
 #define aneri_raw_sql_transaction_new(src, pool...) __ANERI_EXT(__aneri_sql_transaction_new, "byond:sql_transaction_new")(src, pool)
 /* This comment bypasses grep checks */ var/static/__aneri_sql_transaction_new
 
@@ -942,7 +944,7 @@
 /// The output is always 8-bit RGBA, so a paletted file gets bigger.
 /// Runtimes if the file can't be read or written, or `metadata` is malformed.
 ///
-/// Rust: `fn dmi_inject_metadata(path: PathBuf, metadata: ByondValue) -> ByondResult<()>`
+/// Rust: `fn dmi_inject_metadata(path: PathBuf, metadata: &ByondValue) -> ByondResult<()>`
 #define aneri_dmi_inject_metadata(path, metadata) __ANERI_EXT(__aneri_dmi_inject_metadata, "byond:dmi_inject_metadata")(path, metadata)
 /* This comment bypasses grep checks */ var/static/__aneri_dmi_inject_metadata
 

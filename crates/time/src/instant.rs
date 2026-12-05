@@ -11,27 +11,29 @@ pub(crate) fn free_instances() {
 
 /// Starts the stopwatch behind a `/datum/instant` and stores its key on `src`.
 #[byond_fn(name = "aneri_raw_instant_new")]
-pub fn instant_new(mut src: ByondValue) -> ByondResult<()> {
+pub fn instant_new(src: &ByondValue) -> ByondResult<()> {
 	let instant = Instant::now();
 	INSTANCES
 		.insert(instant)
-		.save(&mut src)
+		.save(src)
 		.map_err(ByondError::boxed)
 }
 
 /// Deletes the stopwatch behind a `/datum/instant`.
 /// Returns false if it was already gone.
 #[byond_fn(name = "aneri_raw_instant_del")]
-pub fn instant_del(src: ByondSlotKey) -> bool {
-	INSTANCES.remove(src).is_some()
+pub fn instant_del(key_high: f32, key_low: f32) -> bool {
+	INSTANCES
+		.remove(ByondSlotKey::from_halves(key_high, key_low))
+		.is_some()
 }
 
 /// Restarts the stopwatch from 0.
 /// Returns false if it was deleted.
 #[byond_fn(name = "aneri_raw_instant_reset")]
-pub fn instant_reset(src: ByondSlotKey) -> bool {
+pub fn instant_reset(key_high: f32, key_low: f32) -> bool {
 	INSTANCES
-		.with_mut(src, |instant| {
+		.with_mut(ByondSlotKey::from_halves(key_high, key_low), |instant| {
 			*instant = Instant::now();
 			true
 		})
@@ -44,15 +46,17 @@ pub fn instant_reset(src: ByondSlotKey) -> bool {
 /// Microseconds since the stopwatch started or was reset.
 /// Null if it was deleted.
 #[byond_fn(name = "aneri_raw_instant_microseconds")]
-pub fn instant_microseconds(src: ByondSlotKey) -> Option<f64> {
-	INSTANCES.with(src, |instant| instant.elapsed().as_secs_f64() * 1_000_000.0)
+pub fn instant_microseconds(key_high: f32, key_low: f32) -> Option<f64> {
+	INSTANCES.with(ByondSlotKey::from_halves(key_high, key_low), |instant| {
+		instant.elapsed().as_secs_f64() * 1_000_000.0
+	})
 }
 
 /// Nanoseconds since the stopwatch started or was reset.
 /// Null if it was deleted.
 #[byond_fn(name = "aneri_raw_instant_nanoseconds")]
-pub fn instant_nanoseconds(src: ByondSlotKey) -> Option<f64> {
-	INSTANCES.with(src, |instant| {
+pub fn instant_nanoseconds(key_high: f32, key_low: f32) -> Option<f64> {
+	INSTANCES.with(ByondSlotKey::from_halves(key_high, key_low), |instant| {
 		instant.elapsed().as_secs_f64() * 1_000_000_000.0
 	})
 }
@@ -60,13 +64,17 @@ pub fn instant_nanoseconds(src: ByondSlotKey) -> Option<f64> {
 /// Milliseconds since the stopwatch started or was reset.
 /// Null if it was deleted.
 #[byond_fn(name = "aneri_raw_instant_milliseconds")]
-pub fn instant_milliseconds(src: ByondSlotKey) -> Option<f64> {
-	INSTANCES.with(src, |instant| instant.elapsed().as_secs_f64() * 1_000.0)
+pub fn instant_milliseconds(key_high: f32, key_low: f32) -> Option<f64> {
+	INSTANCES.with(ByondSlotKey::from_halves(key_high, key_low), |instant| {
+		instant.elapsed().as_secs_f64() * 1_000.0
+	})
 }
 
 /// Seconds since the stopwatch started or was reset, with a fraction.
 /// Null if it was deleted.
 #[byond_fn(name = "aneri_raw_instant_seconds")]
-pub fn instant_seconds(src: ByondSlotKey) -> Option<f32> {
-	INSTANCES.with(src, |instant| instant.elapsed().as_secs_f32())
+pub fn instant_seconds(key_high: f32, key_low: f32) -> Option<f32> {
+	INSTANCES.with(ByondSlotKey::from_halves(key_high, key_low), |instant| {
+		instant.elapsed().as_secs_f32()
+	})
 }

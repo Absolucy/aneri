@@ -7,7 +7,7 @@ pub(crate) fn regex_find(regex: &Regex, haystack: &str) -> ByondResult<ByondValu
 }
 
 pub(crate) fn regex_split(regex: &Regex, haystack: &str) -> ByondResult<ByondValue> {
-	let mut list = ByondValue::new_list()?;
+	let list = ByondValue::new_list()?;
 	for matched in regex.split(haystack) {
 		list.push_list(matched.to_byond()?)?;
 	}
@@ -15,7 +15,7 @@ pub(crate) fn regex_split(regex: &Regex, haystack: &str) -> ByondResult<ByondVal
 }
 
 pub(crate) fn regex_splitn(regex: &Regex, haystack: &str, limit: usize) -> ByondResult<ByondValue> {
-	let mut list = ByondValue::new_list()?;
+	let list = ByondValue::new_list()?;
 	for matched in regex.splitn(haystack, limit) {
 		list.push_list(matched.to_byond()?)?;
 	}

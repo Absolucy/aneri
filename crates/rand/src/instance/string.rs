@@ -7,21 +7,28 @@ use meowtonin::byond_fn;
 /// `aneri_rand_string` on a `/datum/rng`.
 /// Null if the generator was deleted.
 #[byond_fn(name = "aneri_raw_instanced_random_string_alphanumeric")]
-pub fn instanced_random_string_alphanumeric(src: ByondSlotKey, length: usize) -> Option<String> {
-	INSTANCES.with_mut(src, |rng| shared::random_string_alphanumeric(rng, length))
+pub fn instanced_random_string_alphanumeric(
+	key_high: f32,
+	key_low: f32,
+	length: usize,
+) -> Option<String> {
+	INSTANCES.with_mut(ByondSlotKey::from_halves(key_high, key_low), |rng| {
+		shared::random_string_alphanumeric(rng, length)
+	})
 }
 
 /// `aneri_rand_replace_chars_prob` on a `/datum/rng`.
 /// Null if the generator was deleted.
 #[byond_fn(name = "aneri_raw_instanced_replace_chars_prob")]
 pub fn instanced_replace_chars_prob(
-	src: ByondSlotKey,
+	key_high: f32,
+	key_low: f32,
 	input: String,
 	replacement: String,
 	prob: f32,
 	skip_whitespace: Option<bool>,
 ) -> Option<String> {
-	INSTANCES.with_mut(src, |rng| {
+	INSTANCES.with_mut(ByondSlotKey::from_halves(key_high, key_low), |rng| {
 		shared::replace_chars_prob(rng, input, replacement, prob, skip_whitespace)
 	})
 }

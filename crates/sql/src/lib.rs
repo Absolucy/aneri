@@ -78,7 +78,7 @@ impl Target {
 /// Connections open on first use.
 #[byond_fn(name = "aneri_raw_sql_pool_new")]
 pub fn sql_pool_new(
-	mut src: ByondValue,
+	src: &ByondValue,
 	host: String,
 	port: u16,
 	user: Option<String>,
@@ -110,13 +110,13 @@ pub fn sql_pool_new(
 		tls_insecure,
 	})
 	.map_err(message_error)?;
-	POOLS.insert(pool).save(&mut src)
+	POOLS.insert(pool).save(src)
 }
 
 /// Closes a pool. Queries already running on it still finish.
 #[byond_fn(name = "aneri_raw_sql_pool_del")]
-pub fn sql_pool_del(src: ByondSlotKey) -> bool {
-	let Some(pool) = POOLS.remove(src) else {
+pub fn sql_pool_del(key_high: f32, key_low: f32) -> bool {
+	let Some(pool) = POOLS.remove(ByondSlotKey::from_halves(key_high, key_low)) else {
 		return false;
 	};
 	runtime::handle().spawn(pool.disconnect());
@@ -126,7 +126,7 @@ pub fn sql_pool_del(src: ByondSlotKey) -> bool {
 /// Starts a transaction on a pool, for a `/datum/sql_transaction`.
 #[byond_fn(name = "aneri_raw_sql_transaction_new")]
 pub fn sql_transaction_new(
-	mut src: ByondValue,
+	src: &ByondValue,
 	pool: Option<ByondSlotKey>,
 	/// Seconds to get a connection and begin.
 	timeout: Option<f32>,
@@ -135,7 +135,7 @@ pub fn sql_transaction_new(
 ) -> ByondResult<()> {
 	let pool = pool.and_then(|key| POOLS.with(key, Clone::clone));
 	let (sender, receiver) = tokio::sync::mpsc::unbounded_channel();
-	TRANSACTIONS.insert(sender).save(&mut src)?;
+	TRANSACTIONS.insert(sender).save(src)?;
 	let timeout = query::seconds(timeout);
 	let idle_timeout = query::seconds(idle_timeout);
 	job::spawn(move |_| transaction::run(pool, receiver, timeout, idle_timeout));
@@ -146,8 +146,10 @@ pub fn sql_transaction_new(
 /// Statements already started still run,
 /// then it rolls back unless it was committed.
 #[byond_fn(name = "aneri_raw_sql_transaction_del")]
-pub fn sql_transaction_del(src: ByondSlotKey) -> bool {
-	TRANSACTIONS.remove(src).is_some()
+pub fn sql_transaction_del(key_high: f32, key_low: f32) -> bool {
+	TRANSACTIONS
+		.remove(ByondSlotKey::from_halves(key_high, key_low))
+		.is_some()
 }
 
 /// Runs a statement on a pool or in a transaction.
@@ -164,13 +166,13 @@ pub fn sql_execute(
 	sql: String,
 	/// A list of values for `?` placeholders,
 	/// or an assoc list for `:name` ones.
-	arguments: ByondValue,
+	arguments: &ByondValue,
 	/// Seconds for getting a connection plus running the query.
 	/// Null waits forever.
 	timeout: Option<f32>,
 ) -> ByondResult<ByondValue> {
 	let mode = Mode::from_number(mode)?;
-	let request = params::bind(sql, &arguments).map(|(sql, params)| Request {
+	let request = params::bind(sql, arguments).map(|(sql, params)| Request {
 		sql,
 		arguments: Arguments::One(params),
 		timeout: query::seconds(timeout),
@@ -191,13 +193,13 @@ pub fn sql_batch(
 	transaction: Option<ByondSlotKey>,
 	sql: String,
 	/// A list of argument lists, each like `aneri_raw_sql_execute`'s `arguments`.
-	argument_sets: ByondValue,
+	argument_sets: &ByondValue,
 	/// Seconds for getting a connection plus running every set.
 	/// Null waits forever.
 	timeout: Option<f32>,
 ) -> ByondResult<ByondValue> {
 	let mode = Mode::from_number(mode)?;
-	let request = params::bind_sets(sql, &argument_sets).map(|(sql, sets)| Request {
+	let request = params::bind_sets(sql, argument_sets).map(|(sql, sets)| Request {
 		sql,
 		arguments: Arguments::Many(sets),
 		timeout: query::seconds(timeout),
@@ -217,10 +219,10 @@ pub fn sql_insert(
 	table: String,
 	/// A list of assoc lists, column name to value.
 	/// At most 65535 values in total.
-	rows: ByondValue,
+	rows: &ByondValue,
 	/// TRUE updates every column on a duplicate key.
 	/// Text is appended to the statement as-is.
-	duplicate_key: ByondValue,
+	duplicate_key: &ByondValue,
 	/// Use `INSERT IGNORE`.
 	ignore_errors: bool,
 	/// Column name to SQL expression used for every row.
@@ -233,8 +235,8 @@ pub fn sql_insert(
 	let mode = Mode::from_number(mode)?;
 	let request = insert::build(
 		&table,
-		&rows,
-		&duplicate_key,
+		rows,
+		duplicate_key,
 		ignore_errors,
 		special_columns.unwrap_or_default(),
 	)
@@ -250,7 +252,8 @@ pub fn sql_insert(
 /// Returns an id for `/proc/__aneri_sql_finish`.
 #[byond_fn(name = "aneri_raw_sql_transaction_end")]
 pub fn sql_transaction_end(
-	transaction: Option<ByondSlotKey>,
+	key_high: f32,
+	key_low: f32,
 	commit: bool,
 	timeout: Option<f32>,
 ) -> String {
@@ -260,7 +263,7 @@ pub fn sql_transaction_end(
 		timeout: query::seconds(timeout),
 		reply: Reply::Report(Report::new(id.clone())),
 	};
-	let sender = transaction.and_then(|key| TRANSACTIONS.with(key, Clone::clone));
+	let sender = TRANSACTIONS.with(ByondSlotKey::from_halves(key_high, key_low), Clone::clone);
 	send(sender.as_ref(), command);
 	id
 }
@@ -318,7 +321,7 @@ fn dispatch(
 				};
 				report.send(outcome);
 			});
-			Ok(ByondValue::new_string(id.to_string()))
+			Ok(ByondValue::new_string_owned(id.to_string()))
 		}
 		(Mode::Blocking, Target::Pool(pool)) => {
 			let outcome = match (request, pool) {
@@ -344,7 +347,7 @@ fn dispatch(
 			let id = transaction::next_id();
 			let reply = Reply::Report(Report::new(id.clone()));
 			send(sender.as_ref(), Command::Statement { request, reply });
-			Ok(ByondValue::new_string(id))
+			Ok(ByondValue::new_string_owned(id))
 		}
 		(Mode::Blocking, Target::Transaction(_)) => result_list(Err(Failure::new(
 			"statements in a transaction can only run in the background, use execute()",
@@ -372,7 +375,7 @@ fn send(sender: Option<&UnboundedSender<Command>>, command: Command) {
 }
 
 fn result_list(outcome: query::Outcome) -> ByondResult<ByondValue> {
-	let mut list = ByondValue::new_list()?;
+	let list = ByondValue::new_list()?;
 	list.write_list(report::outcome_values(outcome))?;
 	Ok(list)
 }

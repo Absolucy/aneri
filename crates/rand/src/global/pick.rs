@@ -7,7 +7,7 @@ use meowtonin::{ByondResult, ByondValue, byond_fn};
 /// Returns null for an empty list or a non-list.
 #[byond_fn(name = "aneri_raw_pick")]
 pub fn pick(
-	options: ByondValue,
+	options: &ByondValue,
 	/// Use the slower, cryptographically secure generator, default false.
 	secure: Option<bool>,
 ) -> ByondResult<ByondValue> {
@@ -20,7 +20,7 @@ pub fn pick(
 /// Returns null if nothing is left to pick from.
 #[byond_fn(name = "aneri_raw_pick_weighted")]
 pub fn pick_weighted(
-	options: ByondValue,
+	options: &ByondValue,
 	/// Use the slower, cryptographically secure generator, default false.
 	secure: Option<bool>,
 ) -> ByondResult<ByondValue> {
