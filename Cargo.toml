@@ -39,6 +39,7 @@ str_to_string = "warn"
 
 [profile.release]
 lto = "thin"
+debug = "full"
 split-debuginfo = "packed"
 
 [profile.dev]

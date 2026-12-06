@@ -27,21 +27,36 @@ jobs:
                     - name: linux
                       runner: ubuntu-22.04
                       target: i686-unknown-linux-gnu
+                      binaries: |
+                          target/i686-unknown-linux-gnu/release/libaneri.so
+                          target/i686-unknown-linux-gnu/release/libaneri.so.dwp
                     - name: win
                       runner: windows-latest
                       target: i686-pc-windows-msvc
+                      binaries: |
+                          target/i686-pc-windows-msvc/release/aneri.dll
+                          target/i686-pc-windows-msvc/release/aneri.pdb
                 features:
                     - name: release
                       features: all
         concurrency:
             group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.os.name }}-${{ matrix.features.name }}
             cancel-in-progress: true
+        permissions:
+            contents: read
+            id-token: write
+            attestations: write
+        env:
+            PKG_CONFIG_ALLOW_CROSS: 1
+            RUSTFLAGS: "-C target-cpu=x86-64"
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
             - name: Setup Rust toolchain
-              uses: actions-rust-lang/setup-rust-toolchain@v1
+              uses: actions-rust-lang/setup-rust-toolchain@v2
               with:
                   target: ${{ matrix.os.target }}
+                  build-warnings: warn
+                  components: ${{ matrix.os.name == 'linux' && 'llvm-tools' || '' }}
             - name: Install dependencies (Linux)
               if: ${{ matrix.os.name == 'linux' }}
               run: |
@@ -52,21 +67,39 @@ jobs:
             #              uses: mozilla-actions/sccache-action@v0.0.6
             - name: Build
               run: cargo build --release --package aneri --target "${{ matrix.os.target }}" --no-default-features --features "${{ matrix.features.features }}" --locked
-              env:
-                  PKG_CONFIG_ALLOW_CROSS: 1
-                  RUSTFLAGS: "-C target-cpu=x86-64"
+            #              env:
             #                  SCCACHE_GHA_ENABLED: "true"
             #                  RUSTC_WRAPPER: "sccache"
+            - name: Regenerate DM bindings (Linux)
+              if: ${{ matrix.os.name == 'linux' }}
+              run: cargo test --release --package aneri --target "${{ matrix.os.target }}" --no-default-features --features "${{ matrix.features.features }}" --locked --lib generate_dm_bindings
+            - name: Compress debug info (Linux)
+              if: ${{ matrix.os.name == 'linux' }}
+              run: |
+                  objcopy="$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-objcopy"
+                  "$objcopy" --compress-debug-sections=zstd "target/${{ matrix.os.target }}/release/libaneri.so"
+                  "$objcopy" --compress-debug-sections=zstd "target/${{ matrix.os.target }}/release/libaneri.so.dwp"
+            - name: Attest build provenance
+              if: ${{ github.event_name != 'pull_request' }}
+              uses: actions/attest@v4
+              with:
+                  subject-path: ${{ matrix.os.binaries }}
             - name: Upload artifacts
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: aneri-${{ matrix.os.name }}-${{ matrix.features.name }}
                   if-no-files-found: error
+                  path: ${{ matrix.os.binaries }}
+            - name: Upload DM code (Linux)
+              if: ${{ matrix.os.name == 'linux' }}
+              uses: actions/upload-artifact@v7
+              with:
+                  name: aneri-dm
+                  if-no-files-found: error
                   path: |
-                      target/${{ matrix.os.target }}/release/aneri.dll
-                      target/${{ matrix.os.target }}/release/aneri.pdb
-                      target/${{ matrix.os.target }}/release/libaneri.so
-                      target/${{ matrix.os.target }}/release/libaneri.so.dwp
+                      dm/
+                      !dm/aneri.dme
+                      !dm/_test_env.dm
     release:
         name: Publish Release
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
@@ -74,9 +107,18 @@ jobs:
         runs-on: ubuntu-latest
         permissions:
             contents: write
+            id-token: write
+            attestations: write
         steps:
             - name: Download artifacts
-              uses: actions/download-artifact@v4
+              uses: actions/download-artifact@v8
+            - name: Zip DM code
+              working-directory: aneri-dm
+              run: zip -r ../aneri-dm.zip .
+            - name: Attest build provenance
+              uses: actions/attest@v4
+              with:
+                  subject-path: aneri-dm.zip
             - name: Create release
               run: >-
                   gh release create "$GITHUB_REF_NAME"
@@ -86,5 +128,7 @@ jobs:
                   aneri-win-release/aneri.dll
                   aneri-win-release/aneri.pdb
                   aneri-linux-release/libaneri.so
+                  aneri-linux-release/libaneri.so.dwp
+                  aneri-dm.zip
               env:
                   GH_TOKEN: ${{ github.token }}
