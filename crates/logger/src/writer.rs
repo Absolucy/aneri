@@ -2,6 +2,7 @@
 use crate::message::LogMessage;
 use crossbeam_channel::Receiver;
 use std::{
+	borrow::Cow,
 	fs::OpenOptions,
 	io::{BufWriter, Write},
 	path::PathBuf,
@@ -37,9 +38,33 @@ fn log_thread(path: PathBuf, rx: Receiver<LogMessage>, _ticket: Ticket) {
 		.expect("failed to sync log file");
 }
 
+/// `Byond_ToString` hands over text macros like `\improper` as raw byte pairs,
+/// so drop them instead of letting them turn into U+FFFD.
+fn log_text(bytes: &[u8]) -> Cow<'_, str> {
+	if let Ok(text) = std::str::from_utf8(bytes) {
+		return Cow::Borrowed(text);
+	}
+	let mut stripped = Vec::with_capacity(bytes.len());
+	let mut rest = bytes;
+	while let Some(idx) = rest.iter().position(|&byte| byte == 0xFF) {
+		stripped.extend_from_slice(&rest[..idx]);
+		match rest.get(idx + 1) {
+			// the only pairs BYOND stores as macros: FF FF, or FF and a byte below '.'
+			Some(&code) if code == 0xFF || (0x01..0x2E).contains(&code) => rest = &rest[idx + 2..],
+			_ => {
+				stripped.push(0xFF);
+				rest = &rest[idx + 1..];
+			}
+		}
+	}
+	stripped.extend_from_slice(rest);
+	Cow::Owned(String::from_utf8_lossy(&stripped).into_owned())
+}
+
 fn write_message(file: &mut impl Write, log: &LogMessage) {
+	let message = log_text(&log.message);
 	if log.format {
-		let mut lines = log.message.lines();
+		let mut lines = message.lines();
 		if let Some(first) = lines.next() {
 			let _ = writeln!(
 				file,
@@ -54,7 +79,7 @@ fn write_message(file: &mut impl Write, log: &LogMessage) {
 			}
 		}
 	} else {
-		let _ = file.write_all(log.message.as_bytes());
+		let _ = file.write_all(message.as_bytes());
 	}
 }
 
@@ -70,4 +95,28 @@ pub(crate) fn spawn_log_thread(path: PathBuf, rx: Receiver<LogMessage>) {
 		.stack_size(DEFAULT_STACK_SIZE)
 		.spawn_with_priority(ThreadPriority::Min, move |_| log_thread(path, rx, ticket))
 		.expect("failed to spawn logger thread");
+}
+
+#[cfg(test)]
+mod tests {
+	use super::log_text;
+	use std::borrow::Cow;
+
+	#[test]
+	fn valid_text_is_borrowed() {
+		assert!(matches!(
+			log_text("hi ✨".as_bytes()),
+			Cow::Borrowed("hi ✨")
+		));
+	}
+
+	#[test]
+	fn strips_macro_pairs() {
+		assert_eq!(log_text(b"\xFF\x01APC and \xFF\xFFx"), "APC and x");
+	}
+
+	#[test]
+	fn other_bad_bytes_go_lossy() {
+		assert_eq!(log_text(b"a\xFFA b\xFF"), "a\u{FFFD}A b\u{FFFD}");
+	}
 }

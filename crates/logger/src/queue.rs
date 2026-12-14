@@ -42,15 +42,17 @@ pub fn clear_log_queue() {
 	}
 }
 
-/// Returns the log queue for a given path, creating it if it doesn't exist.
-pub(crate) fn get_queue(path: &Path) -> MessageQueue {
+/// Returns false only if the writer for that path has shut down.
+pub(crate) fn send(path: &Path, message: LogMessage) -> bool {
 	let mut queues = MESSAGE_QUEUE.lock();
+	// sending under the lock skips a sender clone. can't block: the channel is unbounded
 	if let Some(queue) = queues.get(path) {
-		return queue.clone();
+		return queue.send(message).is_ok();
 	}
 	let queue = initialize_queue(path);
-	queues.insert(path.to_path_buf(), queue.clone());
-	queue
+	let sent = queue.send(message).is_ok();
+	queues.insert(path.to_path_buf(), queue);
+	sent
 }
 
 fn initialize_queue(path: &Path) -> MessageQueue {

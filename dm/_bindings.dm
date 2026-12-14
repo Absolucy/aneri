@@ -1157,17 +1157,36 @@
 /* This comment bypasses grep checks */ var/static/__aneri_log_close_all
 
 /// Queues a message to be appended to a log file.
-/// A background thread does the writing, so this never waits on the disk.
+/// A background thread does the writing, so this only waits on the disk the
+/// first time a path is used, to create its folder.
 /// Returns false only if the log file's writer has shut down.
 ///
 /// Arguments:
 /// * path
 /// * message
-/// * format - (optional) When true (the default), the first line gets a UTC timestamp, later lines start with ` - `, and a newline is added. False writes `message` exactly as given.
+/// * format - (optional) When true (the default), the first line gets a UTC timestamp, later lines start with ` - `, and a newline is added. False writes `message` as given, with no timestamp or newline added.
 ///
-/// Rust: `fn log_write(path: PathBuf, message: String, format: Option<bool>) -> bool`
+/// Rust: `fn log_write(path: &ByondValue, message: &ByondValue, format: Option<bool>) -> ByondResult<bool>`
 #define aneri_log_write(path, message, format...) __ANERI_EXT(__aneri_log_write, "byond:log_write")(path, message, format)
 /* This comment bypasses grep checks */ var/static/__aneri_log_write
+
+/// Like `aneri_log_write`, but builds the line from `template` here, so DM never
+/// makes a new string for every log line.
+/// Each `{}` in `template` is replaced by the next value, turned into text like `"[value]"`
+/// (text macros like `\improper` are dropped). `{{` and `}}` are literal braces.
+/// A `{}` with no value left is written as `{}`, and extra values are ignored.
+/// The line always gets a UTC timestamp, like `aneri_log_write` with `format` true.
+/// An object's `operator""` can run more than once if its text doesn't fit the buffer on the first try.
+/// Returns false only if the log file's writer has shut down.
+///
+/// Arguments:
+/// * path
+/// * template - Text with `{}` placeholders. Null is an empty template, which writes nothing.
+/// * values
+///
+/// Rust: `fn log_write_fmt(path: &ByondValue, template: &ByondValue, values: &[ByondValue]) -> ByondResult<bool>`
+#define aneri_log_write_fmt(path, template, values...) __ANERI_EXT(__aneri_log_write_fmt, "byond:log_write_fmt")(path, template, values)
+/* This comment bypasses grep checks */ var/static/__aneri_log_write_fmt
 
 /// Creates a folder and any missing parents.
 /// Returns true if the folder exists afterwards, even if it already did.

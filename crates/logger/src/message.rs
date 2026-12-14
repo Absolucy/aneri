@@ -6,15 +6,15 @@ use time::OffsetDateTime;
 pub(crate) struct LogMessage {
 	/// The time the message was logged.
 	pub timestamp: OffsetDateTime,
-	/// The log message itself.
-	pub message: String,
+	/// Raw BYOND text, decoded on the writer thread to keep it off the main thread.
+	pub message: Vec<u8>,
 	/// Whether to format the message or not.
 	pub format: bool,
 }
 
 impl LogMessage {
 	/// Creates a new log message at the current in time.
-	pub fn new(message: String, format: bool) -> Self {
+	pub fn new(message: Vec<u8>, format: bool) -> Self {
 		let timestamp = OffsetDateTime::now_utc();
 		Self {
 			timestamp,
