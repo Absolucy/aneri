@@ -62,12 +62,15 @@ jobs:
                   target: ${{ matrix.os.target }}
                   build-warnings: warn
                   components: ${{ matrix.os.name == 'linux' && 'llvm-tools' || '' }}
+            - name: Add i386 architecture (Linux)
+              if: ${{ matrix.os.name == 'linux' }}
+              run: sudo dpkg --add-architecture i386
             - name: Install dependencies (Linux)
               if: ${{ matrix.os.name == 'linux' }}
-              run: |
-                  sudo dpkg --add-architecture i386
-                  sudo apt-get update
-                  sudo apt-get install libgcc-s1:i386 g++-multilib zlib1g-dev:i386 libssl-dev:i386
+              uses: awalsh128/cache-apt-pkgs-action@v2.0.4
+              with:
+                  packages: libgcc-s1:i386 g++-multilib zlib1g-dev:i386 libssl-dev:i386
+                  version: 1.0
             #            - name: Setup sccache
             #              uses: mozilla-actions/sccache-action@v0.0.6
             - name: Build
