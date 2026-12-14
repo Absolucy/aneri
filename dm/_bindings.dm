@@ -1188,6 +1188,20 @@
 #define aneri_log_write_fmt(path, template, values...) __ANERI_EXT(__aneri_log_write_fmt, "byond:log_write_fmt")(path, template, values)
 /* This comment bypasses grep checks */ var/static/__aneri_log_write_fmt
 
+/// Like `aneri_log_write_fmt`, but the line has no timestamp.
+/// The text is written as built, with a newline added at the end.
+/// An empty result writes nothing.
+/// Returns false only if the log file's writer has shut down.
+///
+/// Arguments:
+/// * path
+/// * template - Text with `{}` placeholders. Null is an empty template, which writes nothing.
+/// * values
+///
+/// Rust: `fn log_write_fmt_no_timestamp(path: &ByondValue, template: &ByondValue, values: &[ByondValue]) -> ByondResult<bool>`
+#define aneri_log_write_fmt_no_timestamp(path, template, values...) __ANERI_EXT(__aneri_log_write_fmt_no_timestamp, "byond:log_write_fmt_no_timestamp")(path, template, values)
+/* This comment bypasses grep checks */ var/static/__aneri_log_write_fmt_no_timestamp
+
 /// Creates a folder and any missing parents.
 /// Returns true if the folder exists afterwards, even if it already did.
 ///

@@ -70,6 +70,30 @@ pub fn log_write_fmt(
 ) -> ByondResult<bool> {
 	// before formatting, which can run DM code
 	check_path(path)?;
+	let bytes = fill(template, values)?;
+	send(path, LogMessage::new(bytes, true))
+}
+
+/// Like `aneri_log_write_fmt`, but the line has no timestamp.
+/// The text is written as built, with a newline added at the end.
+/// An empty result writes nothing.
+/// Returns false only if the log file's writer has shut down.
+#[byond_fn(variadic)]
+pub fn log_write_fmt_no_timestamp(
+	path: &ByondValue,
+	/// Text with `{}` placeholders. Null is an empty template, which writes nothing.
+	template: &ByondValue,
+	values: &[ByondValue],
+) -> ByondResult<bool> {
+	check_path(path)?;
+	let mut bytes = fill(template, values)?;
+	if !bytes.is_empty() {
+		bytes.push(b'\n');
+	}
+	send(path, LogMessage::new(bytes, false))
+}
+
+fn fill(template: &ByondValue, values: &[ByondValue]) -> ByondResult<Vec<u8>> {
 	let mut bytes = Vec::new();
 	match template.get_type() {
 		ByondValueType::String => template.with_string_bytes(|template| {
@@ -79,7 +103,7 @@ pub fn log_write_fmt(
 		ByondValueType::Null => {}
 		_ => return Err(not_text(template)),
 	}
-	send(path, LogMessage::new(bytes, true))
+	Ok(bytes)
 }
 
 /// Finishes writing every queued message, then closes all log files.
