@@ -3094,9 +3094,9 @@ dependencies = [
 
 [[package]]
 name = "meowtonin"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b90457d2415da583482421aa42ad47cfb473551faa2c7018d039e22297c67c61"
+checksum = "afe5d9706e1562605f4e6393d40d9be80e26b808ea1c11bc0b6485a13e63d2c7"
 dependencies = [
  "aho-corasick",
  "backtrace",
@@ -3119,9 +3119,9 @@ dependencies = [
 
 [[package]]
 name = "meowtonin-byondapi-sys"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6de6dcb1703cc35a3b9d88a268581f038b540acced2482c9cb378a94c30d43e5"
+checksum = "87e030075b2faf6c74c7a539899225797b7c5939296bb3e1c7b1e5f80ef81299"
 dependencies = [
  "bytemuck",
  "cfg-if",
@@ -3130,9 +3130,9 @@ dependencies = [
 
 [[package]]
 name = "meowtonin-impl"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b0bcca719a52b7cc7cbf2297fefb7b8424ade362d32a5405b8b62bff2526c993"
+checksum = "3561bc847d08a91baba2062ceb4ac3e2f0b887786a2129e49ee42be840d3f0db"
 dependencies = [
  "darling",
  "proc-macro2",
@@ -3142,9 +3142,9 @@ dependencies = [
 
 [[package]]
 name = "meowtonin-serde"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "91e4f7a70e40931b93b74898a9014249b93c08085a8ba57b4c7f037fbad86486"
+checksum = "5462df982fdc4563c6fc17d8153df34b51898930311902f2871db19eb53c0e0a"
 dependencies = [
  "meowtonin",
  "serde",
