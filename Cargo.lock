@@ -276,6 +276,7 @@ dependencies = [
  "deunicode",
  "meowtonin",
  "meowtonin-serde",
+ "serde",
  "serde_json",
  "strsim",
  "toml",

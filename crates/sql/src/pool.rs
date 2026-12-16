@@ -49,6 +49,7 @@ pub(crate) fn build(settings: Settings) -> Result<Pool, String> {
 
 #[cfg(feature = "tls")]
 fn tls_opts(ca_file: Option<PathBuf>, insecure: bool) -> Result<mysql_async::SslOpts, String> {
+	#[allow(deprecated)] // i can use rustls if i want
 	let _ = rustls::crypto::ring::default_provider().install_default();
 	Ok(mysql_async::SslOpts::default()
 		.with_root_certs(ca_file.into_iter().map(Into::into).collect())

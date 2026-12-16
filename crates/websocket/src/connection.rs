@@ -40,6 +40,7 @@ static TLS: LazyLock<Arc<ClientConfig>> = LazyLock::new(|| {
 	let roots = RootCertStore {
 		roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
 	};
+	#[allow(deprecated)] // i can use rustls if i want
 	let config =
 		ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
 			.with_safe_default_protocol_versions()
@@ -88,6 +89,7 @@ pub(crate) async fn run(id: u64, options: Options, mut receiver: UnboundedReceiv
 	let _registration = Registration(id);
 	let events = Events::new(id);
 	let mut binary_count = 0_u64;
+	let mut binary_folder_ready = false;
 	let mut delay = MIN_DELAY;
 	let mut announce_drop = true;
 	loop {
@@ -113,6 +115,7 @@ pub(crate) async fn run(id: u64, options: Options, mut receiver: UnboundedReceiv
 					&events,
 					&options,
 					&mut binary_count,
+					&mut binary_folder_ready,
 				)
 				.await;
 				if opened.elapsed() >= STABLE_AFTER {
@@ -186,6 +189,7 @@ async fn session(
 	events: &Events,
 	options: &Options,
 	binary_count: &mut u64,
+	binary_folder_ready: &mut bool,
 ) -> Ended {
 	let mut ping = interval_at(Instant::now() + PING_INTERVAL, PING_INTERVAL);
 	let mut last_heard = Instant::now();
@@ -215,7 +219,7 @@ async fn session(
 			Step::Incoming(Some(Ok(message))) => {
 				last_heard = Instant::now();
 				match message {
-					Message::Text(text) => events.send(Event::Message(text.as_str().to_owned())),
+					Message::Text(text) => events.send(Event::Message(text)),
 					Message::Binary(bytes) => {
 						let Some(folder) = &options.binary_folder else {
 							let reason = "binary messages are not supported";
@@ -228,7 +232,7 @@ async fn session(
 						};
 						*binary_count += 1;
 						let name = format!("{}-{}-{binary_count}.bin", *FILE_PREFIX, events.id());
-						match save_binary(folder, name, &bytes).await {
+						match save_binary(folder, name, &bytes, binary_folder_ready).await {
 							Ok(path) => events.send(Event::Binary(path)),
 							Err(error) => {
 								close(socket, CloseCode::Error, "").await;
@@ -294,13 +298,30 @@ async fn finish_close(socket: &mut Socket) {
 	.await;
 }
 
-async fn save_binary(folder: &Path, name: String, bytes: &[u8]) -> Result<String, String> {
-	tokio::fs::create_dir_all(folder)
-		.await
-		.map_err(|err| format!("failed to create {}: {err}", folder.display()))?;
+async fn save_binary(
+	folder: &Path,
+	name: String,
+	bytes: &[u8],
+	folder_ready: &mut bool,
+) -> Result<String, String> {
+	if !*folder_ready {
+		tokio::fs::create_dir_all(folder)
+			.await
+			.map_err(|err| format!("failed to create {}: {err}", folder.display()))?;
+		*folder_ready = true;
+	}
 	let path = folder.join(name);
-	tokio::fs::write(&path, bytes)
-		.await
-		.map_err(|err| format!("failed to write {}: {err}", path.display()))?;
+	if let Err(err) = tokio::fs::write(&path, bytes).await {
+		if err.kind() == std::io::ErrorKind::NotFound {
+			tokio::fs::create_dir_all(folder)
+				.await
+				.map_err(|err| format!("failed to create {}: {err}", folder.display()))?;
+			tokio::fs::write(&path, bytes)
+				.await
+				.map_err(|err| format!("failed to write {}: {err}", path.display()))?;
+		} else {
+			return Err(format!("failed to write {}: {err}", path.display()));
+		}
+	}
 	Ok(path.to_string_lossy().into_owned())
 }

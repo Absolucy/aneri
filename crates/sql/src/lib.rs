@@ -14,7 +14,7 @@ use meowtonin::{ByondError, ByondResult, ByondValue, byond_fn};
 use mysql_async::Pool;
 use pool::POOLS;
 use query::{Arguments, Failure, Request};
-use report::{Forgotten, Report};
+use report::{Forgotten, QueryId, Report};
 use std::{path::PathBuf, time::Duration};
 use tokio::sync::mpsc::UnboundedSender;
 use transaction::{Command, Reply, TRANSACTIONS};
@@ -216,7 +216,7 @@ pub fn sql_insert(
 	pool: Option<ByondSlotKey>,
 	/// Used instead of `pool` when set.
 	transaction: Option<ByondSlotKey>,
-	table: String,
+	table: &str,
 	/// A list of assoc lists, column name to value.
 	/// At most 65535 values in total.
 	rows: &ByondValue,
@@ -234,7 +234,7 @@ pub fn sql_insert(
 ) -> ByondResult<ByondValue> {
 	let mode = Mode::from_number(mode)?;
 	let request = insert::build(
-		&table,
+		table,
 		rows,
 		duplicate_key,
 		ignore_errors,
@@ -256,22 +256,22 @@ pub fn sql_transaction_end(
 	key_low: f32,
 	commit: bool,
 	timeout: Option<f32>,
-) -> String {
+) -> ByondValue {
 	let id = transaction::next_id();
 	let command = Command::End {
 		commit,
 		timeout: query::seconds(timeout),
-		reply: Reply::Report(Report::new(id.clone())),
+		reply: Reply::Report(Report::new(id)),
 	};
 	let sender = TRANSACTIONS.with(ByondSlotKey::from_halves(key_high, key_low), Clone::clone);
 	send(sender.as_ref(), command);
-	id
+	ByondValue::from_display(id)
 }
 
 /// Cancels a background query that is not part of a transaction.
 /// Its finish proc will not be called.
 #[byond_fn(name = "aneri_raw_sql_cancel")]
-pub fn sql_cancel(id: String) -> bool {
+pub fn sql_cancel(id: &str) -> bool {
 	id.parse().is_ok_and(job::cancel)
 }
 
@@ -281,14 +281,14 @@ pub fn sql_cancel(id: String) -> bool {
 /// and `/proc/__aneri_sql_finish` is not called for that id.
 #[byond_fn(name = "aneri_raw_sql_take")]
 pub fn sql_take(
-	id: String,
+	id: &str,
 	/// Microseconds to freeze the server waiting for the result.
 	/// Null or 0 returns at once.
 	block_us: Option<f32>,
 ) -> ByondResult<ByondValue> {
 	let wait = Duration::try_from_secs_f32(block_us.unwrap_or_default().max(0.0) / 1_000_000.0)
 		.unwrap_or_default();
-	match report::take(&id, wait) {
+	match report::take(id, wait) {
 		Some(outcome) => result_list(outcome),
 		None => Ok(ByondValue::NULL),
 	}
@@ -313,7 +313,7 @@ fn dispatch(
 	match (mode, target) {
 		(Mode::Background, Target::Pool(pool)) => {
 			let id = job::spawn(|id| async move {
-				let report = Report::new(id.to_string());
+				let report = Report::new(QueryId::Pool(id));
 				let outcome = match (request, pool) {
 					(Ok(request), Some(pool)) => query::run_pooled(pool, request).await,
 					(Ok(_), None) => Err(closed()),
@@ -321,7 +321,7 @@ fn dispatch(
 				};
 				report.send(outcome);
 			});
-			Ok(ByondValue::new_string_owned(id.to_string()))
+			Ok(ByondValue::from_display(QueryId::Pool(id)))
 		}
 		(Mode::Blocking, Target::Pool(pool)) => {
 			let outcome = match (request, pool) {
@@ -345,9 +345,9 @@ fn dispatch(
 		}
 		(Mode::Background, Target::Transaction(sender)) => {
 			let id = transaction::next_id();
-			let reply = Reply::Report(Report::new(id.clone()));
+			let reply = Reply::Report(Report::new(id));
 			send(sender.as_ref(), Command::Statement { request, reply });
-			Ok(ByondValue::new_string_owned(id))
+			Ok(ByondValue::from_display(id))
 		}
 		(Mode::Blocking, Target::Transaction(_)) => result_list(Err(Failure::new(
 			"statements in a transaction can only run in the background, use execute()",

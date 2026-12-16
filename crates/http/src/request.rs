@@ -10,13 +10,34 @@ use tokio::{fs::File, io::AsyncWriteExt};
 const MAX_BODY_SIZE: usize = 16 * 1024 * 1024;
 
 pub(crate) struct Request {
-	pub method: String,
+	pub method: Result<Method, String>,
 	pub url: String,
 	pub headers: Vec<(String, String)>,
 	pub body: Option<String>,
 	pub body_file: Option<PathBuf>,
 	pub output_file: Option<PathBuf>,
 	pub timeout: Option<f32>,
+}
+
+pub(crate) fn parse_method(method: &str) -> Result<Method, String> {
+	if method.eq_ignore_ascii_case("GET") {
+		Ok(Method::GET)
+	} else if method.eq_ignore_ascii_case("POST") {
+		Ok(Method::POST)
+	} else if method.eq_ignore_ascii_case("PUT") {
+		Ok(Method::PUT)
+	} else if method.eq_ignore_ascii_case("DELETE") {
+		Ok(Method::DELETE)
+	} else if method.eq_ignore_ascii_case("PATCH") {
+		Ok(Method::PATCH)
+	} else if method.eq_ignore_ascii_case("HEAD") {
+		Ok(Method::HEAD)
+	} else if method.eq_ignore_ascii_case("OPTIONS") {
+		Ok(Method::OPTIONS)
+	} else {
+		Method::from_bytes(method.to_ascii_uppercase().as_bytes())
+			.map_err(|_| format!("invalid method: {method}"))
+	}
 }
 
 pub(crate) struct Response {
@@ -39,8 +60,7 @@ pub(crate) async fn run(request: Request) -> Outcome {
 }
 
 async fn exchange(request: Request) -> Outcome {
-	let method = Method::from_bytes(request.method.to_ascii_uppercase().as_bytes())
-		.map_err(|_| format!("invalid method: {}", request.method))?;
+	let method = request.method?;
 	let mut builder = crate::client::get().request(method, &request.url);
 	for (name, value) in &request.headers {
 		builder = builder.header(name, value);
@@ -75,15 +95,18 @@ async fn read_body(response: &mut reqwest::Response) -> Result<String, String> {
 	let expected = response
 		.content_length()
 		.map_or(0, |len| len.min(MAX_BODY_SIZE as u64) as usize);
-	let mut body = Vec::with_capacity(expected);
+	// +1 so ByondValue::new_string_owned can append NUL in place without copying up to 16 MiB
+	let mut body = Vec::with_capacity(expected.saturating_add(1));
 	while let Some(chunk) = response.chunk().await.map_err(describe)? {
 		if body.len() + chunk.len() > MAX_BODY_SIZE {
 			return Err("response body is over 16 MiB, use output_file to download it".to_owned());
 		}
 		body.extend_from_slice(&chunk);
 	}
-	Ok(String::from_utf8(body)
-		.unwrap_or_else(|err| String::from_utf8_lossy(err.as_bytes()).into_owned()))
+	let mut text = String::from_utf8(body)
+		.unwrap_or_else(|err| String::from_utf8_lossy(err.as_bytes()).into_owned());
+	text.reserve(1);
+	Ok(text)
 }
 
 async fn write_body(response: &mut reqwest::Response, path: &Path) -> Result<(), String> {
@@ -99,12 +122,15 @@ fn collect_headers(headers: &HeaderMap) -> Vec<(String, String)> {
 	headers
 		.keys()
 		.map(|name| {
-			let value = headers
-				.get_all(name)
-				.iter()
-				.map(|value| String::from_utf8_lossy(value.as_bytes()))
-				.collect::<Vec<_>>()
-				.join(", ");
+			let mut iter = headers.get_all(name).iter();
+			let mut value = iter
+				.next()
+				.map(|first| String::from_utf8_lossy(first.as_bytes()).into_owned())
+				.unwrap_or_default();
+			for next in iter {
+				value.push_str(", ");
+				value.push_str(&String::from_utf8_lossy(next.as_bytes()));
+			}
 			(name.as_str().to_owned(), value)
 		})
 		.collect()

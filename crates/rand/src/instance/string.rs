@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-use super::INSTANCES;
+use super::{INSTANCES, dispatcher::dispatch_rng};
 use crate::shared;
 use aneri_core::ByondSlotKey;
-use meowtonin::byond_fn;
+use meowtonin::{ByondValue, byond_fn};
 
 /// `aneri_rand_string` on a `/datum/rng`.
 /// Null if the generator was deleted.
@@ -11,9 +11,11 @@ pub fn instanced_random_string_alphanumeric(
 	key_high: f32,
 	key_low: f32,
 	length: usize,
-) -> Option<String> {
+) -> Option<ByondValue> {
 	INSTANCES.with_mut(ByondSlotKey::from_halves(key_high, key_low), |rng| {
-		shared::random_string_alphanumeric(rng, length)
+		dispatch_rng!(rng, |rng| {
+			shared::random_string_alphanumeric(rng, length)
+		})
 	})
 }
 
@@ -23,12 +25,14 @@ pub fn instanced_random_string_alphanumeric(
 pub fn instanced_replace_chars_prob(
 	key_high: f32,
 	key_low: f32,
-	input: String,
-	replacement: String,
+	input: &str,
+	replacement: &str,
 	prob: f32,
 	skip_whitespace: Option<bool>,
-) -> Option<String> {
+) -> Option<ByondValue> {
 	INSTANCES.with_mut(ByondSlotKey::from_halves(key_high, key_low), |rng| {
-		shared::replace_chars_prob(rng, input, replacement, prob, skip_whitespace)
+		dispatch_rng!(rng, |rng| {
+			shared::replace_chars_prob(rng, input, replacement, prob, skip_whitespace)
+		})
 	})
 }

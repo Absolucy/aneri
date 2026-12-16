@@ -20,7 +20,7 @@ pub fn cleanup() {
 #[byond_fn(name = "aneri_raw_http_send")]
 pub fn http_send(
 	/// `GET`, `POST`, and so on, in any case.
-	method: String,
+	method: &str,
 	url: String,
 	/// Assoc list of header name to value.
 	/// Values must be text.
@@ -36,9 +36,9 @@ pub fn http_send(
 	/// Seconds the whole request may take, body included.
 	/// Null waits forever.
 	timeout: Option<f32>,
-) -> String {
+) -> ByondValue {
 	let request = Request {
-		method,
+		method: request::parse_method(method),
 		url,
 		headers: headers.unwrap_or_default(),
 		body,
@@ -46,15 +46,14 @@ pub fn http_send(
 		output_file,
 		timeout,
 	};
-	job::spawn(|id| async move {
+	ByondValue::from_display(job::spawn(|id| async move {
 		let _permit = IN_FLIGHT
 			.acquire()
 			.await
 			.expect("http semaphore is never closed");
 		let outcome = request::run(request).await;
 		main_thread::queue(move || finish(id, outcome));
-	})
-	.to_string()
+	}))
 }
 
 /// Starts an HTTP request in the background and never reports back.
@@ -62,7 +61,7 @@ pub fn http_send(
 #[byond_fn(name = "aneri_raw_http_send_and_forget")]
 pub fn http_send_and_forget(
 	/// `GET`, `POST`, and so on, in any case.
-	method: String,
+	method: &str,
 	url: String,
 	/// Assoc list of header name to value.
 	/// Values must be text.
@@ -80,7 +79,7 @@ pub fn http_send_and_forget(
 	timeout: Option<f32>,
 ) {
 	let request = Request {
-		method,
+		method: request::parse_method(method),
 		url,
 		headers: headers.unwrap_or_default(),
 		body,
@@ -102,7 +101,7 @@ pub fn http_send_and_forget(
 #[byond_fn(name = "aneri_raw_http_send_blocking")]
 pub fn http_send_blocking(
 	/// `GET`, `POST`, and so on, in any case.
-	method: String,
+	method: &str,
 	url: String,
 	/// Assoc list of header name to value.
 	/// Values must be text.
@@ -120,7 +119,7 @@ pub fn http_send_blocking(
 	timeout: Option<f32>,
 ) -> ByondResult<[ByondValue; 4]> {
 	let request = Request {
-		method,
+		method: request::parse_method(method),
 		url,
 		headers: headers.unwrap_or_default(),
 		body,
@@ -135,7 +134,7 @@ pub fn http_send_blocking(
 /// Its finish proc will not be called.
 /// Returns false if the request already finished.
 #[byond_fn(name = "aneri_raw_http_cancel")]
-pub fn http_cancel(id: String) -> bool {
+pub fn http_cancel(id: &str) -> bool {
 	id.parse().is_ok_and(job::cancel)
 }
 
@@ -143,9 +142,7 @@ fn finish(id: u64, outcome: Outcome) {
 	let Ok([status, headers, body, error]) = outcome_values(outcome) else {
 		return;
 	};
-	let Ok(id) = id.to_string().to_byond() else {
-		return;
-	};
+	let id = ByondValue::from_display(id);
 	let _ = meowtonin::call_global::<ByondValue>("__aneri_http_finish", [
 		id, status, headers, body, error,
 	]);
@@ -156,14 +153,16 @@ fn outcome_values(outcome: Outcome) -> ByondResult<[ByondValue; 4]> {
 		Ok(response) => Ok([
 			response.status.to_byond()?,
 			response.headers.to_byond()?,
-			response.body.to_byond()?,
+			response
+				.body
+				.map_or(ByondValue::NULL, ByondValue::new_string_owned),
 			ByondValue::NULL,
 		]),
 		Err(error) => Ok([
 			ByondValue::NULL,
 			ByondValue::NULL,
 			ByondValue::NULL,
-			error.to_byond()?,
+			ByondValue::new_string_owned(error),
 		]),
 	}
 }

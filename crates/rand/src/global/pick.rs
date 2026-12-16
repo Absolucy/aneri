@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-use super::global;
+use super::with_global;
 use crate::shared;
 use meowtonin::{ByondResult, ByondValue, byond_fn};
 
@@ -11,7 +11,7 @@ pub fn pick(
 	/// Use the slower, cryptographically secure generator, default false.
 	secure: Option<bool>,
 ) -> ByondResult<ByondValue> {
-	shared::pick(&mut global(secure), options)
+	with_global!(secure, |rng| shared::pick(rng, options))
 }
 
 /// A random key from an assoc list of item to weight.
@@ -24,5 +24,5 @@ pub fn pick_weighted(
 	/// Use the slower, cryptographically secure generator, default false.
 	secure: Option<bool>,
 ) -> ByondResult<ByondValue> {
-	shared::pick_weighted(&mut global(secure), options)
+	with_global!(secure, |rng| shared::pick_weighted(rng, options))
 }

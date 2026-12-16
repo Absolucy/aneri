@@ -3,7 +3,7 @@ use meowtonin::byond_fn;
 use totp_rs::Algorithm;
 
 fn totp_check_impl(
-	token: String,
+	token: &str,
 	algorithm: Algorithm,
 	secret: String,
 	digits: Option<usize>,
@@ -11,7 +11,7 @@ fn totp_check_impl(
 	step: Option<u64>,
 ) -> Option<bool> {
 	super::init_totp(algorithm, secret, digits, skew, step)
-		.and_then(|totp| totp.check_current(&token).ok())
+		.and_then(|totp| totp.check_current(token).ok())
 }
 
 /// Checks a TOTP code against a secret, using HMAC-SHA1.
@@ -20,7 +20,7 @@ fn totp_check_impl(
 #[byond_fn]
 pub fn totp_check_sha1(
 	/// The code the user typed.
-	token: String,
+	token: &str,
 	/// Base32 secret, at least 128 bits (26 characters).
 	secret: String,
 	/// Code length from 6 to 8, default 6.
@@ -39,7 +39,7 @@ pub fn totp_check_sha1(
 #[byond_fn]
 pub fn totp_check_sha256(
 	/// The code the user typed.
-	token: String,
+	token: &str,
 	/// Base32 secret, at least 128 bits (26 characters).
 	secret: String,
 	/// Code length from 6 to 8, default 6.
@@ -58,7 +58,7 @@ pub fn totp_check_sha256(
 #[byond_fn]
 pub fn totp_check_sha512(
 	/// The code the user typed.
-	token: String,
+	token: &str,
 	/// Base32 secret, at least 128 bits (26 characters).
 	secret: String,
 	/// Code length from 6 to 8, default 6.

@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-use meowtonin::byond_fn;
+use meowtonin::{ByondValue, byond_fn};
 use uuid::Uuid;
 
 /// A random UUID, like `67e55044-10b1-426f-9247-bb680e5fe0c8`.
 #[byond_fn]
-pub fn uuid_v4() -> String {
-	Uuid::new_v4().to_string()
+pub fn uuid_v4() -> ByondValue {
+	ByondValue::from_display(Uuid::new_v4())
 }
 
 /// A UUID that starts with the current time,
 /// so newer ones sort after older ones.
 #[byond_fn]
-pub fn uuid_v7() -> String {
-	Uuid::now_v7().to_string()
+pub fn uuid_v7() -> ByondValue {
+	ByondValue::from_display(Uuid::now_v7())
 }
 
 /// A random, URL-safe id made of lowercase letters and digits,

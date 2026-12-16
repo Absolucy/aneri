@@ -38,6 +38,7 @@ pub use aneri_util;
 pub use aneri_websocket;
 
 use meowtonin::byond_fn;
+use std::path::Path;
 
 /// Deletes every Rust-side object, cancels background work,
 /// and closes log files.
@@ -100,6 +101,6 @@ fn generate_dm_bindings() {
 /// Sets the folder where panic reports are written, creating it if needed.
 /// If that fails, reports go to the current folder.
 #[byond_fn(name = "aneri_raw_set_panic_output_folder")]
-pub fn set_panic_output_folder(path: String) {
+pub fn set_panic_output_folder(path: &Path) {
 	meowtonin::panic::set_panic_output_folder(path);
 }

@@ -14,6 +14,7 @@ pub(crate) fn clear() {
 }
 
 fn build() -> Client {
+	#[allow(deprecated)] // i can use rustls if i want
 	let _ = rustls::crypto::ring::default_provider().install_default();
 	let roots = webpki_root_certs::TLS_SERVER_ROOT_CERTS
 		.iter()

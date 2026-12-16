@@ -2,7 +2,7 @@
 #![allow(clippy::too_many_arguments)]
 use crate::make_rng;
 use meowtonin::byond_fn;
-use rand::{Rng, RngExt};
+use rand::{Rng, RngExt, distr::Bernoulli};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Cell {
@@ -69,16 +69,18 @@ impl Grid {
 
 	/// Turns every non-fixed cell into a floor with chance `floor_chance` (0 to 1).
 	pub(crate) fn scatter(&mut self, floor_chance: f32, rng: &mut impl Rng) {
-		let floor_chance = f64::from(floor_chance.clamp(0.0, 1.0));
-		for y in 0..self.height {
-			for x in 0..self.width {
-				if !self.get(x, y).is_fixed() {
-					let cell = if rng.random_bool(floor_chance) {
+		let dist = Bernoulli::new(f64::from(floor_chance.clamp(0.0, 1.0)))
+			.expect("clamped probability is in 0..=1");
+		let stride = self.width + 2;
+		for y in 1..=self.height {
+			let row = &mut self.cells[y * stride + 1..][..self.width];
+			for cell in row {
+				if !cell.is_fixed() {
+					*cell = if rng.sample(dist) {
 						Cell::Floor
 					} else {
 						Cell::Wall
 					};
-					self.set(x, y, cell);
 				}
 			}
 		}
@@ -88,30 +90,30 @@ impl Grid {
 	/// floor neighbors (of 8), a wall becomes a floor with at least `birth_limit`.
 	pub(crate) fn step(&mut self, birth_limit: u32, survival_limit: u32) {
 		let stride = self.width + 2;
-		self.scratch.copy_from_slice(&self.cells);
 		for y in 1..=self.height {
+			let above = &self.cells[(y - 1) * stride..][..stride];
+			let cur = &self.cells[y * stride..][..stride];
+			let below = &self.cells[(y + 1) * stride..][..stride];
+			let dst = &mut self.scratch[y * stride + 1..][..self.width];
 			for x in 1..=self.width {
-				let index = y * stride + x;
-				let limit = match self.cells[index] {
-					Cell::FixedWall | Cell::FixedFloor => continue,
+				let cell = cur[x];
+				let limit = match cell {
+					Cell::FixedWall | Cell::FixedFloor => {
+						dst[x - 1] = cell;
+						continue;
+					}
 					Cell::Floor => survival_limit,
 					Cell::Wall => birth_limit,
 				};
-				let (above, below) = (index - stride, index + stride);
-				let neighbors = [
-					above - 1,
-					above,
-					above + 1,
-					index - 1,
-					index + 1,
-					below - 1,
-					below,
-					below + 1,
-				]
-				.into_iter()
-				.filter(|&neighbor| self.cells[neighbor].is_floor())
-				.count() as u32;
-				self.scratch[index] = if neighbors >= limit {
+				let neighbors = u32::from(above[x - 1].is_floor())
+					+ u32::from(above[x].is_floor())
+					+ u32::from(above[x + 1].is_floor())
+					+ u32::from(cur[x - 1].is_floor())
+					+ u32::from(cur[x + 1].is_floor())
+					+ u32::from(below[x - 1].is_floor())
+					+ u32::from(below[x].is_floor())
+					+ u32::from(below[x + 1].is_floor());
+				dst[x - 1] = if neighbors >= limit {
 					Cell::Floor
 				} else {
 					Cell::Wall
@@ -121,12 +123,54 @@ impl Grid {
 		std::mem::swap(&mut self.cells, &mut self.scratch);
 	}
 
+	/// Walls off every floor with no path to a fixed floor (room, corridor or open prefab).
+	pub(crate) fn remove_islands(&mut self) {
+		let stride = self.width + 2;
+		// borders stay marked reached so flood-fill never crosses them without bounds checks
+		let mut reached = vec![true; stride * (self.height + 2)];
+		let mut stack = Vec::new();
+		for y in 1..=self.height {
+			let row_start = y * stride + 1;
+			reached[row_start..row_start + self.width].fill(false);
+			for idx in row_start..row_start + self.width {
+				if self.cells[idx] == Cell::FixedFloor {
+					reached[idx] = true;
+					stack.push(idx);
+				}
+			}
+		}
+		if stack.is_empty() {
+			return;
+		}
+
+		while let Some(idx) = stack.pop() {
+			for next in [idx - 1, idx + 1, idx - stride, idx + stride] {
+				if !reached[next] && self.cells[next].is_floor() {
+					reached[next] = true;
+					stack.push(next);
+				}
+			}
+		}
+
+		for y in 1..=self.height {
+			let row_start = y * stride + 1;
+			for idx in row_start..row_start + self.width {
+				if !reached[idx] && self.cells[idx] == Cell::Floor {
+					self.cells[idx] = Cell::Wall;
+				}
+			}
+		}
+	}
+
 	/// 1 for floor, 0 for wall, row by row without the border.
 	pub(crate) fn to_flags(&self) -> Vec<u8> {
-		(0..self.height)
-			.flat_map(|y| (0..self.width).map(move |x| (x, y)))
-			.map(|(x, y)| u8::from(self.get(x, y).is_floor()))
-			.collect()
+		let stride = self.width + 2;
+		let mut flags = Vec::with_capacity(self.width * self.height);
+		for y in 1..=self.height {
+			let row = &self.cells[y * stride + 1..][..self.width];
+			flags.extend(row.iter().map(|cell| u8::from(cell.is_floor())));
+		}
+		flags
 	}
 }
 

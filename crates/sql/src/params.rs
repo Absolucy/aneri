@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use crate::{query::Failure, value};
-use meowtonin::ByondValue;
+use meowtonin::{ByondValue, ByondValueType};
 use mysql_async::Value;
 use mysql_common::named_params::ParsedNamedParams;
 use std::borrow::Cow;
@@ -34,20 +34,18 @@ pub(crate) fn bind_sets(
 	}
 	let parsed = ParsedNamedParams::parse(sql.as_bytes())
 		.map_err(|_| Failure::new("the query mixes ? and :name placeholders, use only one kind"))?;
-	let values = sets
-		.iter()
-		.enumerate()
-		.map(|(index, arguments)| {
-			let values = if parsed.params().is_empty() {
-				positional(arguments)
-			} else {
-				named(parsed.params(), arguments)
-			};
-			values.map_err(|failure| {
-				Failure::new(format!("argument set {}: {}", index + 1, failure.message))
-			})
-		})
-		.collect::<Result<Vec<_>, Failure>>()?;
+	let mut values = Vec::with_capacity(sets.len());
+	for (index, arguments) in sets.iter().enumerate() {
+		let row = if parsed.params().is_empty() {
+			positional(arguments)
+		} else {
+			named(parsed.params(), arguments)
+		}
+		.map_err(|failure| {
+			Failure::new(format!("argument set {}: {}", index + 1, failure.message))
+		})?;
+		values.push(row);
+	}
 	let query = if parsed.params().is_empty() {
 		None
 	} else {
@@ -56,6 +54,9 @@ pub(crate) fn bind_sets(
 	Ok((query.unwrap_or(sql), values))
 }
 
+const ASSOC_ERROR: &str =
+	"the query uses ? placeholders, so arguments must be a plain list, not an assoc list";
+
 fn positional(arguments: &ByondValue) -> Result<Vec<Value>, Failure> {
 	if arguments.is_null() {
 		return Ok(Vec::new());
@@ -63,18 +64,38 @@ fn positional(arguments: &ByondValue) -> Result<Vec<Value>, Failure> {
 	if !arguments.is_list() {
 		return Err(Failure::new("arguments must be a list"));
 	}
-	if arguments.is_likely_assoc().unwrap_or(false) {
-		return Err(Failure::new(
-			"the query uses ? placeholders, so arguments must be a plain list, not an assoc list",
-		));
+	match arguments.get_type() {
+		ByondValueType::Alist => Err(Failure::new(ASSOC_ERROR)),
+		kind if ByondValueType::VARS_TYPES.contains(&kind) => Err(Failure::new(ASSOC_ERROR)),
+		// read once: check assoc-ness and extract items from the same FFI call
+		ByondValueType::List => {
+			let pairs = arguments
+				.read_assoc_list()
+				.map_err(|err| Failure::new(err.to_string()))?;
+			if meowtonin::misc::is_likely_assoc(&pairs) {
+				return Err(Failure::new(ASSOC_ERROR));
+			}
+			let mut values = Vec::with_capacity(pairs.len());
+			for (index, [item, _]) in pairs.iter().enumerate() {
+				values.push(value::from_byond(item, || {
+					format!("argument {}", index + 1)
+				})?);
+			}
+			Ok(values)
+		}
+		_ => {
+			let items = arguments
+				.read_list()
+				.map_err(|err| Failure::new(err.to_string()))?;
+			let mut values = Vec::with_capacity(items.len());
+			for (index, item) in items.iter().enumerate() {
+				values.push(value::from_byond(item, || {
+					format!("argument {}", index + 1)
+				})?);
+			}
+			Ok(values)
+		}
 	}
-	arguments
-		.read_list()
-		.map_err(|err| Failure::new(err.to_string()))?
-		.iter()
-		.enumerate()
-		.map(|(index, argument)| value::from_byond(argument, || format!("argument {}", index + 1)))
-		.collect()
 }
 
 fn named(names: &[Cow<'_, [u8]>], arguments: &ByondValue) -> Result<Vec<Value>, Failure> {
@@ -85,18 +106,44 @@ fn named(names: &[Cow<'_, [u8]>], arguments: &ByondValue) -> Result<Vec<Value>, 
 	} else {
 		Vec::new()
 	};
-	let pairs = pairs
-		.into_iter()
-		.filter_map(|[key, value]| Some((key.get_string().ok()?, value)))
-		.collect::<Vec<_>>();
-	names
-		.iter()
-		.map(|name| {
-			let name = String::from_utf8_lossy(name);
-			let Some((_, argument)) = pairs.iter().find(|(key, _)| *key == name) else {
+	let mut resolved: Vec<Option<Value>> = vec![None; names.len()];
+	for [key, argument] in &pairs {
+		if !key.is_string() {
+			continue;
+		}
+		let result: Result<(), Failure> = match key.with_str(|key_str| {
+			let key_bytes = key_str.as_bytes();
+			let mut converted: Option<Value> = None;
+			for (pos, name) in names.iter().enumerate() {
+				if resolved[pos].is_none() && name.as_ref() == key_bytes {
+					let val = match &converted {
+						Some(existing) => existing.clone(),
+						None => {
+							let val =
+								value::from_byond(argument, || format!("argument :{key_str}"))?;
+							converted = Some(val.clone());
+							val
+						}
+					};
+					resolved[pos] = Some(val);
+				}
+			}
+			Ok(())
+		}) {
+			Ok(inner) => inner,
+			Err(_) => Ok(()),
+		};
+		result?;
+	}
+	let mut values = Vec::with_capacity(names.len());
+	for (slot, name) in resolved.into_iter().zip(names) {
+		match slot {
+			Some(val) => values.push(val),
+			None => {
+				let name = String::from_utf8_lossy(name);
 				return Err(Failure::new(format!("no value for :{name}")));
-			};
-			value::from_byond(argument, || format!("argument :{name}"))
-		})
-		.collect()
+			}
+		}
+	}
+	Ok(values)
 }

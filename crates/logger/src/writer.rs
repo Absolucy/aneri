@@ -9,7 +9,7 @@ use std::{
 };
 use thread_counter::Ticket;
 use thread_priority::{ThreadBuilderExt, ThreadPriority};
-use time::format_description::BorrowedFormatItem;
+use time::{OffsetDateTime, format_description::BorrowedFormatItem};
 
 /// Default stack size for logger threads (128 KiB)
 pub const DEFAULT_STACK_SIZE: usize = 128 * 1024;
@@ -63,19 +63,18 @@ fn log_text(bytes: &[u8]) -> Cow<'_, str> {
 
 fn write_message(file: &mut impl Write, log: &LogMessage) {
 	let message = log_text(&log.message);
-	if log.format {
+	if let Some(timestamp) = log.timestamp {
 		let mut lines = message.lines();
 		if let Some(first) = lines.next() {
-			let _ = writeln!(
-				file,
-				"[{}] {}",
-				log.timestamp
-					.format(TIMESTAMP_FORMATTER)
-					.unwrap_or_else(|_| unreachable!("invalid formatter somehow??")),
-				first
-			);
+			let _ = file.write_all(b"[");
+			let _ = OffsetDateTime::from(timestamp).format_into(file, TIMESTAMP_FORMATTER);
+			let _ = file.write_all(b"] ");
+			let _ = file.write_all(first.as_bytes());
+			let _ = file.write_all(b"\n");
 			for line in lines {
-				let _ = writeln!(file, " - {line}");
+				let _ = file.write_all(b" - ");
+				let _ = file.write_all(line.as_bytes());
+				let _ = file.write_all(b"\n");
 			}
 		}
 	} else {

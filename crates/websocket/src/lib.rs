@@ -4,7 +4,7 @@ mod event;
 
 use aneri_core::job;
 use connection::Options;
-use meowtonin::byond_fn;
+use meowtonin::{ByondValue, byond_fn};
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 use std::{path::PathBuf, sync::LazyLock};
@@ -30,25 +30,24 @@ pub fn websocket_connect(
 	reconnect: Option<bool>,
 	/// Folder to save binary messages to. Without one, a binary message closes the connection.
 	binary_folder: Option<PathBuf>,
-) -> String {
+) -> ByondValue {
 	let options = Options {
 		url,
 		headers: headers.unwrap_or_default(),
 		reconnect: reconnect.unwrap_or(false),
 		binary_folder,
 	};
-	job::spawn(|id| {
+	ByondValue::from_display(job::spawn(|id| {
 		let (sender, receiver) = mpsc::unbounded_channel();
 		SOCKETS.lock().insert(id, sender);
 		connection::run(id, options, receiver)
-	})
-	.to_string()
+	}))
 }
 
 /// Sends a text message on an open websocket.
 /// Returns false if the id is unknown or the socket is closed.
 #[byond_fn(name = "aneri_raw_websocket_send")]
-pub fn websocket_send(id: String, text: String) -> bool {
+pub fn websocket_send(id: &str, text: String) -> bool {
 	let Ok(id) = id.parse::<u64>() else {
 		return false;
 	};
@@ -62,7 +61,7 @@ pub fn websocket_send(id: String, text: String) -> bool {
 /// No more events arrive for it.
 /// Returns false if it was already closed.
 #[byond_fn(name = "aneri_raw_websocket_close")]
-pub fn websocket_close(id: String) -> bool {
+pub fn websocket_close(id: &str) -> bool {
 	id.parse::<u64>()
 		.is_ok_and(|id| SOCKETS.lock().remove(&id).is_some())
 }

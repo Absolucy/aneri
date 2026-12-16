@@ -2,18 +2,38 @@
 
 use crate::{error_message, read_image, write_rgba_png};
 use dmi::icon::{Icon, IconState};
-use meowtonin::{ByondError, ByondResult, ByondValue, ToByond, byond_fn};
-use std::{
-	fs::File,
-	io::BufReader,
-	path::{Path, PathBuf},
-};
+use meowtonin::{ByondError, ByondResult, ByondValue, ByondValueType, ToByond, byond_fn};
+use std::{borrow::Cow, fmt::Write as _, fs::File, io::BufReader, path::Path};
+
+struct StateKeys {
+	name: ByondValue,
+	dirs: ByondValue,
+	delay: ByondValue,
+	rewind: ByondValue,
+	movement: ByondValue,
+	loop_count: ByondValue,
+	hotspot: ByondValue,
+}
+
+impl StateKeys {
+	fn new() -> Self {
+		Self {
+			name: ByondValue::new_string("name"),
+			dirs: ByondValue::new_string("dirs"),
+			delay: ByondValue::new_string("delay"),
+			rewind: ByondValue::new_string("rewind"),
+			movement: ByondValue::new_string("movement"),
+			loop_count: ByondValue::new_string("loop_count"),
+			hotspot: ByondValue::new_string("hotspot"),
+		}
+	}
+}
 
 /// Lists the icon state names in a .dmi file without decoding its pixels.
 /// Runtimes if the file can't be read or has no DMI metadata.
 #[byond_fn(name = "aneri_raw_dmi_read_states")]
-pub fn dmi_read_states(path: PathBuf) -> ByondResult<Vec<String>> {
-	let icon = load_meta(&path)?;
+pub fn dmi_read_states(path: &Path) -> ByondResult<Vec<String>> {
+	let icon = load_meta(path)?;
 	Ok(icon.states.into_iter().map(|state| state.name).collect())
 }
 
@@ -36,14 +56,14 @@ pub fn dmi_read_states(path: PathBuf) -> ByondResult<Vec<String>> {
 /// )
 /// ```
 #[byond_fn(name = "aneri_raw_dmi_read_metadata")]
-pub fn dmi_read_metadata(path: PathBuf) -> ByondResult<Vec<(&'static str, ByondValue)>> {
-	let icon = load_meta(&path)?;
-	let states = icon
-		.states
-		.iter()
-		.map(state_to_byond)
-		.collect::<ByondResult<Vec<_>>>()?;
-	Ok(vec![
+pub fn dmi_read_metadata(path: &Path) -> ByondResult<[(&'static str, ByondValue); 3]> {
+	let icon = load_meta(path)?;
+	let keys = StateKeys::new();
+	let mut states = Vec::with_capacity(icon.states.len());
+	for state in &icon.states {
+		states.push(state_to_byond(state, &keys)?);
+	}
+	Ok([
 		("width", icon.width.to_byond()?),
 		("height", icon.height.to_byond()?),
 		("states", states.to_byond()?),
@@ -56,10 +76,10 @@ pub fn dmi_read_metadata(path: PathBuf) -> ByondResult<Vec<(&'static str, ByondV
 /// The output is always 8-bit RGBA, so a paletted file gets bigger.
 /// Runtimes if the file can't be read or written, or `metadata` is malformed.
 #[byond_fn]
-pub fn dmi_inject_metadata(path: PathBuf, metadata: &ByondValue) -> ByondResult<()> {
+pub fn dmi_inject_metadata(path: &Path, metadata: &ByondValue) -> ByondResult<()> {
 	let text = metadata_text(metadata)?;
-	let image = read_image(&path)?.into_rgba8();
-	write_rgba_png(&path, image.width(), image.height(), &image, Some(text))
+	let image = read_image(path)?.into_rgba8();
+	write_rgba_png(path, image.width(), image.height(), &image, Some(text))
 }
 
 fn load_meta(path: &Path) -> ByondResult<Icon> {
@@ -69,19 +89,19 @@ fn load_meta(path: &Path) -> ByondResult<Icon> {
 	Icon::load_meta(file).map_err(ByondError::boxed)
 }
 
-fn state_to_byond(state: &IconState) -> ByondResult<ByondValue> {
-	vec![
-		("name", state.name.to_byond()?),
-		("dirs", state.dirs.to_byond()?),
-		("delay", state.delay.to_byond()?),
-		("rewind", state.rewind.to_byond()?),
-		("movement", state.movement.to_byond()?),
+fn state_to_byond(state: &IconState, keys: &StateKeys) -> ByondResult<ByondValue> {
+	[
+		(&keys.name, state.name.to_byond()?),
+		(&keys.dirs, state.dirs.to_byond()?),
+		(&keys.delay, state.delay.to_byond()?),
+		(&keys.rewind, state.rewind.to_byond()?),
+		(&keys.movement, state.movement.to_byond()?),
 		(
-			"loop_count",
+			&keys.loop_count,
 			Option::<u32>::from(state.loop_flag).to_byond()?,
 		),
 		(
-			"hotspot",
+			&keys.hotspot,
 			state
 				.hotspot
 				.map(|hotspot| [hotspot.x, hotspot.y, 1])
@@ -91,58 +111,94 @@ fn state_to_byond(state: &IconState) -> ByondResult<ByondValue> {
 	.to_byond()
 }
 
+fn push_escaped_name(out: &mut String, name: &str) {
+	if !name.contains(['\\', '"']) {
+		out.push_str(name);
+		return;
+	}
+	for ch in name.chars() {
+		if ch == '\\' || ch == '"' {
+			out.push('\\');
+		}
+		out.push(ch);
+	}
+}
+
 fn metadata_text(metadata: &ByondValue) -> ByondResult<String> {
 	let width = metadata.read_list_index::<u32>(&"width")?;
 	let height = metadata.read_list_index::<u32>(&"height")?;
 	let states = metadata.read_list_index::<Vec<ByondValue>>(&"states")?;
+	let keys = StateKeys::new();
 
-	let mut lines = vec![
-		"# BEGIN DMI".to_owned(),
-		"version = 4.0".to_owned(),
-		format!("\twidth = {width}"),
-		format!("\theight = {height}"),
-	];
+	let mut out = String::with_capacity(64 + states.len() * 64);
+	let _ = writeln!(
+		out,
+		"# BEGIN DMI\nversion = 4.0\n\twidth = {width}\n\theight = {height}"
+	);
 	for state in &states {
-		let name = state.read_list_index::<String>(&"name")?;
-		let dirs = state.read_list_index::<u8>(&"dirs")?;
+		let name_val = state.read_list_index::<ByondValue>(&keys.name)?;
+		if !matches!(
+			name_val.get_type(),
+			ByondValueType::String | ByondValueType::Null
+		) {
+			return Err(ByondError::InvalidConversion {
+				expected: Cow::Borrowed("string"),
+				got: name_val.get_type().name(),
+			});
+		}
+		let dirs = state.read_list_index::<u8>(&keys.dirs)?;
 		if !matches!(dirs, 1 | 4 | 8) {
+			let name = if name_val.is_null() {
+				String::new()
+			} else {
+				name_val.get_string()?
+			};
 			return Err(error_message(format!(
 				"state \"{name}\" has invalid dir count (expected 1, 4, or 8, got {dirs})"
 			)));
 		}
-		let delay = state.read_list_index::<Option<Vec<f32>>>(&"delay")?;
-		lines.push(format!(
-			"state = \"{}\"",
-			name.replace('\\', "\\\\").replace('"', "\\\"")
-		));
-		lines.push(format!("\tdirs = {dirs}"));
-		lines.push(format!("\tframes = {}", delay.as_ref().map_or(1, Vec::len)));
+		let delay = state.read_list_index::<Option<Vec<f32>>>(&keys.delay)?;
+		out.push_str("state = \"");
+		if !name_val.is_null() {
+			name_val.with_str(|name| push_escaped_name(&mut out, name))?;
+		}
+		let _ = writeln!(
+			out,
+			"\"\n\tdirs = {dirs}\n\tframes = {}",
+			delay.as_ref().map_or(1, Vec::len)
+		);
 		if let Some(delay) = &delay {
-			let delay = delay.iter().map(f32::to_string).collect::<Vec<_>>();
-			lines.push(format!("\tdelay = {}", delay.join(",")));
+			out.push_str("\tdelay = ");
+			for (idx, value) in delay.iter().enumerate() {
+				if idx > 0 {
+					out.push(',');
+				}
+				let _ = write!(out, "{value}");
+			}
+			out.push('\n');
 		}
-		if state.read_list_index::<bool>(&"rewind")? {
-			lines.push("\trewind = 1".to_owned());
+		if state.read_list_index::<bool>(&keys.rewind)? {
+			out.push_str("\trewind = 1\n");
 		}
-		if state.read_list_index::<bool>(&"movement")? {
-			lines.push("\tmovement = 1".to_owned());
+		if state.read_list_index::<bool>(&keys.movement)? {
+			out.push_str("\tmovement = 1\n");
 		}
 		if let Some(loop_count) = state
-			.read_list_index::<Option<u32>>(&"loop_count")?
+			.read_list_index::<Option<u32>>(&keys.loop_count)?
 			.filter(|&loop_count| loop_count > 0)
 		{
-			lines.push(format!("\tloop = {loop_count}"));
+			let _ = writeln!(out, "\tloop = {loop_count}");
 		}
-		if let Some(hotspot) = state.read_list_index::<Option<Vec<u32>>>(&"hotspot")? {
+		if let Some(hotspot) = state.read_list_index::<Option<Vec<u32>>>(&keys.hotspot)? {
 			let [x, y, ..] = hotspot.as_slice() else {
+				let name = name_val.get_string()?;
 				return Err(error_message(format!(
 					"state \"{name}\" has a hotspot without an x and y"
 				)));
 			};
-			lines.push(format!("\thotspot = {x},{y},1"));
+			let _ = writeln!(out, "\thotspot = {x},{y},1");
 		}
 	}
-	lines.push("# END DMI".to_owned());
-	lines.push(String::new());
-	Ok(lines.join("\n"))
+	out.push_str("# END DMI\n");
+	Ok(out)
 }

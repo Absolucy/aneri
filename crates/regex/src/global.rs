@@ -21,11 +21,11 @@ pub fn clear_cache() {
 /// Runtimes on an invalid pattern.
 /// The last 32 patterns stay compiled, so reusing one is cheap.
 #[byond_fn]
-pub fn regex_is_match(regex: String, haystack: String) -> ByondResult<bool> {
+pub fn regex_is_match(regex: &str, haystack: &str) -> ByondResult<bool> {
 	REGEX_CACHE
 		.lock()
-		.try_get_or_insert_ref(regex.as_str(), || Regex::new(&regex))
-		.map(|regex| regex.is_match(&haystack))
+		.try_get_or_insert_ref(regex, || Regex::new(regex))
+		.map(|regex| regex.is_match(haystack))
 		.map_err(ByondError::boxed)
 }
 
@@ -33,66 +33,66 @@ pub fn regex_is_match(regex: String, haystack: String) -> ByondResult<bool> {
 /// Positions are byte offsets, starting at 1.
 /// Runtimes on an invalid pattern.
 #[byond_fn(name = "aneri_raw_regex_find")]
-pub fn regex_find(regex: String, haystack: String) -> ByondResult<ByondValue> {
+pub fn regex_find(regex: &str, haystack: &str) -> ByondResult<ByondValue> {
 	let mut cache = REGEX_CACHE.lock();
 	let regex = cache
-		.try_get_or_insert_ref(regex.as_str(), || Regex::new(&regex))
+		.try_get_or_insert_ref(regex, || Regex::new(regex))
 		.map_err(ByondError::boxed)?;
-	shared::regex_find(regex, &haystack)
+	shared::regex_find(regex, haystack)
 }
 
 /// Splits `haystack` on every match of `regex` and returns the pieces.
 /// Runtimes on an invalid pattern.
 #[byond_fn]
-pub fn regex_split(regex: String, haystack: String) -> ByondResult<ByondValue> {
+pub fn regex_split(regex: &str, haystack: &str) -> ByondResult<ByondValue> {
 	let mut cache = REGEX_CACHE.lock();
 	let regex = cache
-		.try_get_or_insert_ref(regex.as_str(), || Regex::new(&regex))
+		.try_get_or_insert_ref(regex, || Regex::new(regex))
 		.map_err(ByondError::boxed)?;
-	shared::regex_split(regex, &haystack)
+	shared::regex_split(regex, haystack)
 }
 
 /// Like `aneri_regex_split`, but returns at most `limit` pieces.
 /// The last piece holds the rest of the text, unsplit.
 #[byond_fn(name = "aneri_raw_regex_splitn")]
-pub fn regex_splitn(regex: String, haystack: String, limit: usize) -> ByondResult<ByondValue> {
+pub fn regex_splitn(regex: &str, haystack: &str, limit: usize) -> ByondResult<ByondValue> {
 	let mut cache = REGEX_CACHE.lock();
 	let regex = cache
-		.try_get_or_insert_ref(regex.as_str(), || Regex::new(&regex))
+		.try_get_or_insert_ref(regex, || Regex::new(regex))
 		.map_err(ByondError::boxed)?;
-	shared::regex_splitn(regex, &haystack, limit)
+	shared::regex_splitn(regex, haystack, limit)
 }
 
 /// Replaces the first match of `regex` in `haystack`.
 /// Runtimes on an invalid pattern.
 #[byond_fn]
 pub fn regex_replace(
-	regex: String,
-	haystack: String,
+	regex: &str,
+	haystack: &str,
 	/// The replacement.
 	/// `$1` or `$name` inserts a capture group, `$$` is a literal `$`.
-	with: String,
+	with: &str,
 ) -> ByondResult<ByondValue> {
 	let mut cache = REGEX_CACHE.lock();
 	let regex = cache
-		.try_get_or_insert_ref(regex.as_str(), || Regex::new(&regex))
+		.try_get_or_insert_ref(regex, || Regex::new(regex))
 		.map_err(ByondError::boxed)?;
-	shared::regex_replace(regex, &haystack, &with)
+	shared::regex_replace(regex, haystack, with)
 }
 
 /// Replaces every match of `regex` in `haystack`.
 /// Runtimes on an invalid pattern.
 #[byond_fn]
 pub fn regex_replace_all(
-	regex: String,
-	haystack: String,
+	regex: &str,
+	haystack: &str,
 	/// The replacement.
 	/// `$1` or `$name` inserts a capture group, `$$` is a literal `$`.
-	with: String,
+	with: &str,
 ) -> ByondResult<ByondValue> {
 	let mut cache = REGEX_CACHE.lock();
 	let regex = cache
-		.try_get_or_insert_ref(regex.as_str(), || Regex::new(&regex))
+		.try_get_or_insert_ref(regex, || Regex::new(regex))
 		.map_err(ByondError::boxed)?;
-	shared::regex_replace_all(regex, &haystack, &with)
+	shared::regex_replace_all(regex, haystack, with)
 }

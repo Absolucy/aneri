@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use chrono::DateTime;
-use meowtonin::byond_fn;
+use meowtonin::{ByondValue, byond_fn};
 use std::{fs, path::Path};
 
 const DEFAULT_DATE_FORMAT: &str = "%F";
@@ -10,11 +10,11 @@ const DEFAULT_DATE_FORMAT: &str = "%F";
 #[byond_fn]
 pub fn git_revparse(
 	/// Anything `git rev-parse` accepts.
-	rev: String,
-) -> Option<String> {
+	rev: &str,
+) -> Option<ByondValue> {
 	let repository = gix::discover(".").ok()?;
-	let id = repository.rev_parse_single(rev.as_str()).ok()?;
-	Some(id.to_string())
+	let id = repository.rev_parse_single(rev).ok()?;
+	Some(ByondValue::from_display(id))
 }
 
 /// The commit date of a git revision, in UTC.
@@ -23,13 +23,13 @@ pub fn git_revparse(
 #[byond_fn]
 pub fn git_commit_date(
 	/// Anything `git rev-parse` accepts.
-	rev: String,
+	rev: &str,
 	/// A strftime-style string, like `%Y-%m-%d %H:%M`.
 	/// Null gives `%F`, which is `YYYY-MM-DD`.
-	format: Option<String>,
-) -> Option<String> {
+	format: Option<&str>,
+) -> Option<ByondValue> {
 	let repository = gix::discover(".").ok()?;
-	let id = repository.rev_parse_single(rev.as_str()).ok()?;
+	let id = repository.rev_parse_single(rev).ok()?;
 	let commit = id.object().ok()?.try_into_commit().ok()?;
 	let seconds = commit.time().ok()?.seconds;
 	format_seconds(seconds, format)
@@ -44,8 +44,8 @@ pub fn git_commit_date(
 pub fn git_commit_date_head(
 	/// A strftime-style string, like `%Y-%m-%d %H:%M`.
 	/// Null gives `%F`, which is `YYYY-MM-DD`.
-	format: Option<String>,
-) -> Option<String> {
+	format: Option<&str>,
+) -> Option<ByondValue> {
 	let (path, _) = gix::discover::upwards(Path::new(".")).ok()?;
 	let (git_dir, _) = path.into_repository_and_work_tree_directories();
 	let log = fs::read_to_string(git_dir.join("logs").join("HEAD")).ok()?;
@@ -57,11 +57,9 @@ pub fn git_commit_date_head(
 	format_seconds(seconds, format)
 }
 
-fn format_seconds(seconds: i64, format: Option<String>) -> Option<String> {
-	let format = format.as_deref().unwrap_or(DEFAULT_DATE_FORMAT);
-	Some(
-		DateTime::from_timestamp(seconds, 0)?
-			.format(format)
-			.to_string(),
-	)
+fn format_seconds(seconds: i64, format: Option<&str>) -> Option<ByondValue> {
+	let format = format.unwrap_or(DEFAULT_DATE_FORMAT);
+	Some(ByondValue::from_display(
+		DateTime::from_timestamp(seconds, 0)?.format(format),
+	))
 }

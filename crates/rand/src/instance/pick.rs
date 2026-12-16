@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-use super::INSTANCES;
+use super::{INSTANCES, dispatcher::dispatch_rng};
 use crate::shared;
 use aneri_core::ByondSlotKey;
 use meowtonin::{ByondResult, ByondValue, byond_fn};
@@ -14,7 +14,7 @@ pub fn instanced_pick(
 ) -> ByondResult<Option<ByondValue>> {
 	INSTANCES
 		.with_mut(ByondSlotKey::from_halves(key_high, key_low), |rng| {
-			shared::pick(rng, options)
+			dispatch_rng!(rng, |rng| shared::pick(rng, options))
 		})
 		.transpose()
 }
@@ -29,7 +29,7 @@ pub fn instanced_pick_weighted(
 ) -> ByondResult<Option<ByondValue>> {
 	INSTANCES
 		.with_mut(ByondSlotKey::from_halves(key_high, key_low), |rng| {
-			shared::pick_weighted(rng, options)
+			dispatch_rng!(rng, |rng| shared::pick_weighted(rng, options))
 		})
 		.transpose()
 }

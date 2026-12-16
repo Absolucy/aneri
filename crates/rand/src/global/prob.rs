@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-use super::global;
+use super::with_global;
 use crate::shared;
 use meowtonin::byond_fn;
 
@@ -12,7 +12,7 @@ pub fn prob(
 	/// Use the slower, cryptographically secure generator, default false.
 	secure: Option<bool>,
 ) -> bool {
-	shared::prob(&mut global(secure), probability)
+	with_global!(secure, |rng| shared::prob(rng, probability))
 }
 
 /// Returns true `numerator` in `denominator` times,
@@ -25,5 +25,7 @@ pub fn prob_ratio(
 	/// Use the slower, cryptographically secure generator, default false.
 	secure: Option<bool>,
 ) -> bool {
-	shared::prob_ratio(&mut global(secure), numerator, denominator)
+	with_global!(secure, |rng| {
+		shared::prob_ratio(rng, numerator, denominator)
+	})
 }

@@ -8,6 +8,7 @@ use meowtonin::{ByondResult, ByondValue};
 use parking_lot::{Condvar, Mutex};
 use rustc_hash::FxHashMap;
 use std::{
+	fmt,
 	sync::{
 		LazyLock,
 		atomic::{AtomicUsize, Ordering},
@@ -15,8 +16,33 @@ use std::{
 	time::{Duration, Instant},
 };
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum QueryId {
+	Pool(u64),
+	Transaction(u64),
+}
+
+impl QueryId {
+	pub fn parse(text: &str) -> Option<Self> {
+		if let Some(rest) = text.strip_prefix('t') {
+			rest.parse().ok().map(Self::Transaction)
+		} else {
+			text.parse().ok().map(Self::Pool)
+		}
+	}
+}
+
+impl fmt::Display for QueryId {
+	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+		match self {
+			Self::Pool(id) => write!(f, "{id}"),
+			Self::Transaction(id) => write!(f, "t{id}"),
+		}
+	}
+}
+
 static FORGOTTEN_IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
-static DONE: LazyLock<Mutex<FxHashMap<String, Outcome>>> = LazyLock::new(Mutex::default);
+static DONE: LazyLock<Mutex<FxHashMap<QueryId, Outcome>>> = LazyLock::new(Mutex::default);
 static READY: Condvar = Condvar::new();
 
 pub(crate) fn forgotten_in_flight() -> usize {
@@ -26,11 +52,11 @@ pub(crate) fn forgotten_in_flight() -> usize {
 /// Reports a query's result to DM once, or an error if dropped inside the
 /// runtime without reporting.
 pub(crate) struct Report {
-	id: Option<String>,
+	id: Option<QueryId>,
 }
 
 impl Report {
-	pub fn new(id: String) -> Self {
+	pub fn new(id: QueryId) -> Self {
 		Self { id: Some(id) }
 	}
 
@@ -62,8 +88,8 @@ impl Drop for Report {
 	}
 }
 
-fn publish(id: String, outcome: Outcome) {
-	DONE.lock().insert(id.clone(), outcome);
+fn publish(id: QueryId, outcome: Outcome) {
+	DONE.lock().insert(id, outcome);
 	READY.notify_all();
 	main_thread::queue(move || {
 		let outcome = DONE.lock().remove(&id);
@@ -75,17 +101,18 @@ fn publish(id: String, outcome: Outcome) {
 
 /// Removes and returns a finished result, waiting up to `wait` for it to arrive.
 pub(crate) fn take(id: &str, wait: Duration) -> Option<Outcome> {
+	let id = QueryId::parse(id)?;
 	let mut done = DONE.lock();
 	if wait.is_zero() {
-		return done.remove(id);
+		return done.remove(&id);
 	}
 	let deadline = Instant::now() + wait;
-	while !done.contains_key(id) {
+	while !done.contains_key(&id) {
 		if READY.wait_until(&mut done, deadline).timed_out() {
 			break;
 		}
 	}
-	done.remove(id)
+	done.remove(&id)
 }
 
 pub(crate) fn clear() {
@@ -108,10 +135,10 @@ impl Drop for Forgotten {
 	}
 }
 
-fn finish(id: String, outcome: Outcome) {
+fn finish(id: QueryId, outcome: Outcome) {
 	let [columns, rows, affected, last_insert_id, error, error_code] = outcome_values(outcome);
 	let _ = meowtonin::call_global::<ByondValue>("__aneri_sql_finish", [
-		ByondValue::new_string_owned(id),
+		ByondValue::from_display(id),
 		columns,
 		rows,
 		affected,
@@ -155,20 +182,17 @@ fn output_values(output: Output) -> ByondResult<[ByondValue; 6]> {
 			.iter()
 			.map(|column| ByondValue::new_string(column.name.as_str())),
 	)?;
-	let rows = output
-		.rows
-		.into_iter()
-		.map(|row| {
-			let cells = row
-				.into_iter()
-				.zip(&output.columns)
-				.map(|(cell, column)| value::to_byond(cell, column.kind))
-				.collect::<ByondResult<Vec<_>>>()?;
-			let list = ByondValue::new_list()?;
-			list.write_list(cells)?;
-			Ok(list)
-		})
-		.collect::<ByondResult<Vec<_>>>()?;
+	let mut rows = Vec::with_capacity(output.rows.len());
+	let mut cells = Vec::with_capacity(output.columns.len());
+	for row in output.rows {
+		cells.clear();
+		for (cell, column) in row.into_iter().zip(&output.columns) {
+			cells.push(value::to_byond(cell, column.kind)?);
+		}
+		let list = ByondValue::new_list()?;
+		list.write_list(cells.drain(..))?;
+		rows.push(list);
+	}
 	let row_list = ByondValue::new_list()?;
 	row_list.write_list(rows)?;
 	Ok([
@@ -190,4 +214,23 @@ fn failure_values(failure: Failure) -> [ByondValue; 6] {
 		ByondValue::new_string_owned(failure.message),
 		failure.code.map_or(ByondValue::NULL, ByondValue::new_num),
 	]
+}
+
+#[cfg(test)]
+mod tests {
+	use super::QueryId;
+
+	#[test]
+	fn query_id_roundtrips() {
+		for id in [
+			QueryId::Pool(0),
+			QueryId::Pool(42),
+			QueryId::Transaction(99),
+		] {
+			assert_eq!(QueryId::parse(&id.to_string()), Some(id));
+		}
+		assert_eq!(QueryId::parse(""), None);
+		assert_eq!(QueryId::parse("t"), None);
+		assert_eq!(QueryId::parse("x12"), None);
+	}
 }

@@ -13,8 +13,8 @@ pub(crate) fn free_instances() {
 /// Compiles the pattern behind a `/datum/regex` and stores its key on `src`.
 /// Runtimes on an invalid pattern.
 #[byond_fn(name = "aneri_raw_regex_new")]
-pub fn regex_new(src: &ByondValue, regex: String) -> ByondResult<()> {
-	let regex = Regex::new(&regex).map_err(ByondError::boxed)?;
+pub fn regex_new(src: &ByondValue, regex: &str) -> ByondResult<()> {
+	let regex = Regex::new(regex).map_err(ByondError::boxed)?;
 	INSTANCES.insert(regex).save(src).map_err(ByondError::boxed)
 }
 
@@ -30,9 +30,9 @@ pub fn regex_del(key_high: f32, key_low: f32) -> bool {
 /// `aneri_regex_is_match` on a `/datum/regex`.
 /// Null if the regex was deleted.
 #[byond_fn(name = "aneri_raw_instanced_regex_is_match")]
-pub fn instanced_regex_is_match(key_high: f32, key_low: f32, haystack: String) -> Option<bool> {
+pub fn instanced_regex_is_match(key_high: f32, key_low: f32, haystack: &str) -> Option<bool> {
 	INSTANCES.with(ByondSlotKey::from_halves(key_high, key_low), |regex| {
-		regex.is_match(&haystack)
+		regex.is_match(haystack)
 	})
 }
 
@@ -42,10 +42,10 @@ pub fn instanced_regex_is_match(key_high: f32, key_low: f32, haystack: String) -
 pub fn instanced_regex_find(
 	key_high: f32,
 	key_low: f32,
-	haystack: String,
+	haystack: &str,
 ) -> ByondResult<ByondValue> {
 	match INSTANCES.with(ByondSlotKey::from_halves(key_high, key_low), |regex| {
-		shared::regex_find(regex, &haystack)
+		shared::regex_find(regex, haystack)
 	}) {
 		Some(result) => result,
 		None => Ok(ByondValue::NULL),
@@ -58,10 +58,10 @@ pub fn instanced_regex_find(
 pub fn instanced_regex_split(
 	key_high: f32,
 	key_low: f32,
-	haystack: String,
+	haystack: &str,
 ) -> ByondResult<ByondValue> {
 	match INSTANCES.with(ByondSlotKey::from_halves(key_high, key_low), |regex| {
-		shared::regex_split(regex, &haystack)
+		shared::regex_split(regex, haystack)
 	}) {
 		Some(result) => result,
 		None => Ok(ByondValue::NULL),
@@ -74,11 +74,11 @@ pub fn instanced_regex_split(
 pub fn instanced_regex_splitn(
 	key_high: f32,
 	key_low: f32,
-	haystack: String,
+	haystack: &str,
 	limit: usize,
 ) -> ByondResult<ByondValue> {
 	match INSTANCES.with(ByondSlotKey::from_halves(key_high, key_low), |regex| {
-		shared::regex_splitn(regex, &haystack, limit)
+		shared::regex_splitn(regex, haystack, limit)
 	}) {
 		Some(result) => result,
 		None => Ok(ByondValue::NULL),
@@ -91,11 +91,11 @@ pub fn instanced_regex_splitn(
 pub fn instanced_regex_replace(
 	key_high: f32,
 	key_low: f32,
-	haystack: String,
-	with: String,
+	haystack: &str,
+	with: &str,
 ) -> ByondResult<ByondValue> {
 	match INSTANCES.with(ByondSlotKey::from_halves(key_high, key_low), |regex| {
-		shared::regex_replace(regex, &haystack, &with)
+		shared::regex_replace(regex, haystack, with)
 	}) {
 		Some(result) => result,
 		None => Ok(ByondValue::NULL),
@@ -108,11 +108,11 @@ pub fn instanced_regex_replace(
 pub fn instanced_regex_replace_all(
 	key_high: f32,
 	key_low: f32,
-	haystack: String,
-	with: String,
+	haystack: &str,
+	with: &str,
 ) -> ByondResult<ByondValue> {
 	match INSTANCES.with(ByondSlotKey::from_halves(key_high, key_low), |regex| {
-		shared::regex_replace_all(regex, &haystack, &with)
+		shared::regex_replace_all(regex, haystack, with)
 	}) {
 		Some(result) => result,
 		None => Ok(ByondValue::NULL),

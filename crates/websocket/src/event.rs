@@ -5,6 +5,7 @@ use std::sync::{
 	Arc,
 	atomic::{AtomicUsize, Ordering},
 };
+use tokio_tungstenite::tungstenite::Utf8Bytes;
 
 const MAX_PENDING: usize = 1024;
 
@@ -26,7 +27,7 @@ impl Closed {
 
 pub(crate) enum Event {
 	Open,
-	Message(String),
+	Message(Utf8Bytes),
 	Binary(String),
 	Disconnect(Closed),
 	Close(Closed),
@@ -72,33 +73,41 @@ fn deliver(id: u64, event: Event) {
 }
 
 fn event_args(id: u64, event: Event) -> ByondResult<[ByondValue; 5]> {
-	let id = id.to_string().to_byond()?;
+	let id = ByondValue::from_display(id);
 	let (name, a, b, c) = match event {
 		Event::Open => ("open", ByondValue::NULL, ByondValue::NULL, ByondValue::NULL),
 		Event::Message(text) => (
 			"message",
-			text.to_byond()?,
+			ByondValue::new_string(text.as_str()),
 			ByondValue::NULL,
 			ByondValue::NULL,
 		),
 		Event::Binary(path) => (
 			"binary",
-			path.to_byond()?,
+			ByondValue::new_string_owned(path),
 			ByondValue::NULL,
 			ByondValue::NULL,
 		),
 		Event::Disconnect(closed) => (
 			"disconnect",
 			closed.code.to_byond()?,
-			closed.reason.to_byond()?,
-			closed.error.to_byond()?,
+			closed
+				.reason
+				.map_or(ByondValue::NULL, ByondValue::new_string_owned),
+			closed
+				.error
+				.map_or(ByondValue::NULL, ByondValue::new_string_owned),
 		),
 		Event::Close(closed) => (
 			"close",
 			closed.code.to_byond()?,
-			closed.reason.to_byond()?,
-			closed.error.to_byond()?,
+			closed
+				.reason
+				.map_or(ByondValue::NULL, ByondValue::new_string_owned),
+			closed
+				.error
+				.map_or(ByondValue::NULL, ByondValue::new_string_owned),
 		),
 	};
-	Ok([id, name.to_byond()?, a, b, c])
+	Ok([id, ByondValue::new_string(name), a, b, c])
 }

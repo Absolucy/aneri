@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-use super::INSTANCES;
+use super::{INSTANCES, dispatcher::dispatch_rng};
 use crate::shared;
 use aneri_core::ByondSlotKey;
 use meowtonin::byond_fn;
@@ -13,7 +13,7 @@ where
 	StandardUniform: Distribution<Output>,
 {
 	INSTANCES.with_mut(ByondSlotKey::from_halves(key_high, key_low), |rng| {
-		rng.random()
+		dispatch_rng!(rng, |rng| rng.random())
 	})
 }
 
@@ -55,7 +55,9 @@ pub fn instanced_random_range_int_unsigned(
 	max: u32,
 ) -> Option<u32> {
 	INSTANCES.with_mut(ByondSlotKey::from_halves(key_high, key_low), |rng| {
-		shared::random_range_int_unsigned(rng, min, max)
+		dispatch_rng!(rng, |rng| {
+			shared::random_range_int_unsigned(rng, min, max)
+		})
 	})
 }
 
@@ -69,6 +71,6 @@ pub fn instanced_random_range_int_signed(
 	max: i32,
 ) -> Option<i32> {
 	INSTANCES.with_mut(ByondSlotKey::from_halves(key_high, key_low), |rng| {
-		shared::random_range_int_signed(rng, min, max)
+		dispatch_rng!(rng, |rng| shared::random_range_int_signed(rng, min, max))
 	})
 }

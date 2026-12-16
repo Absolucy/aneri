@@ -83,14 +83,14 @@
 /// Every non-overlapping match in `haystack`, in order, as `/datum/acreplace_match`.
 /// Null if the `/datum/acreplace` was deleted.
 ///
-/// Rust: `fn acreplace_find(key_high: f32, key_low: f32, haystack: String) -> ByondResult<ByondValue>`
+/// Rust: `fn acreplace_find(key_high: f32, key_low: f32, haystack: &str) -> ByondResult<ByondValue>`
 #define aneri_raw_acreplace_find(key_high, key_low, haystack) __ANERI_EXT(__aneri_acreplace_find, "byond:acreplace_find")(key_high, key_low, haystack)
 /* This comment bypasses grep checks */ var/static/__aneri_acreplace_find
 
 /// Whether `haystack` contains any of the patterns.
 /// Null if the `/datum/acreplace` was deleted.
 ///
-/// Rust: `fn acreplace_is_match(key_high: f32, key_low: f32, haystack: String) -> Option<bool>`
+/// Rust: `fn acreplace_is_match(key_high: f32, key_low: f32, haystack: &str) -> Option<bool>`
 #define aneri_raw_acreplace_is_match(key_high, key_low, haystack) __ANERI_EXT(__aneri_acreplace_is_match, "byond:acreplace_is_match")(key_high, key_low, haystack)
 /* This comment bypasses grep checks */ var/static/__aneri_acreplace_is_match
 
@@ -109,14 +109,14 @@
 /// * ascii_case_insensitive - (optional)
 /// * whole_words - (optional)
 ///
-/// Rust: `fn acreplace_new(src: &ByondValue, replacements: Vec<(String, Option<String>)>, match_kind: Option<String>, ascii_case_insensitive: Option<bool>, whole_words: Option<bool>) -> ByondResult<()>`
+/// Rust: `fn acreplace_new(src: &ByondValue, replacements: Vec<(String, Option<String>)>, match_kind: Option<&str>, ascii_case_insensitive: Option<bool>, whole_words: Option<bool>) -> ByondResult<()>`
 #define aneri_raw_acreplace_new(src, replacements, match_kind...) __ANERI_EXT(__aneri_acreplace_new, "byond:acreplace_new")(src, replacements, match_kind)
 /* This comment bypasses grep checks */ var/static/__aneri_acreplace_new
 
 /// Replaces every match in `haystack` with the replacement given for its pattern in `New()`.
 /// Null if the `/datum/acreplace` was deleted.
 ///
-/// Rust: `fn acreplace_replace(key_high: f32, key_low: f32, haystack: String) -> Option<String>`
+/// Rust: `fn acreplace_replace<'a>(key_high: f32, key_low: f32, haystack: &'a str) -> Option<Cow<'a, str>>`
 #define aneri_raw_acreplace_replace(key_high, key_low, haystack) __ANERI_EXT(__aneri_acreplace_replace, "byond:acreplace_replace")(key_high, key_low, haystack)
 /* This comment bypasses grep checks */ var/static/__aneri_acreplace_replace
 
@@ -124,7 +124,7 @@
 /// same order as the patterns. Runtimes if the list is not exactly as long as the pattern list.
 /// Null if the `/datum/acreplace` was deleted.
 ///
-/// Rust: `fn acreplace_replace_with(key_high: f32, key_low: f32, haystack: String, replacements: Vec<String>) -> ByondResult<Option<String>>`
+/// Rust: `fn acreplace_replace_with<'a>(key_high: f32, key_low: f32, haystack: &'a str, replacements: Vec<String>) -> ByondResult<Option<Cow<'a, str>>>`
 #define aneri_raw_acreplace_replace_with(key_high, key_low, haystack, replacements) __ANERI_EXT(__aneri_acreplace_replace_with, "byond:acreplace_replace_with")(key_high, key_low, haystack, replacements)
 /* This comment bypasses grep checks */ var/static/__aneri_acreplace_replace_with
 
@@ -146,7 +146,7 @@
 /// A file whose header has no length goes in "errors".
 /// Files are read in parallel. Runtimes if an entry isn't a string.
 ///
-/// Rust: `fn audio_length_list(paths: Vec<String>) -> ByondResult<Vec<(&'static str, ByondValue)>>`
+/// Rust: `fn audio_length_list(paths: Vec<String>) -> ByondResult<[(&'static str, ByondValue); 2]>`
 #define aneri_raw_audio_length_list(paths) __ANERI_EXT(__aneri_audio_length_list, "byond:audio_length_list")(paths)
 /* This comment bypasses grep checks */ var/static/__aneri_audio_length_list
 
@@ -177,14 +177,14 @@
 /// )
 /// ```
 ///
-/// Rust: `fn dmi_read_metadata(path: PathBuf) -> ByondResult<Vec<(&'static str, ByondValue)>>`
+/// Rust: `fn dmi_read_metadata(path: &Path) -> ByondResult<[(&'static str, ByondValue); 3]>`
 #define aneri_raw_dmi_read_metadata(path) __ANERI_EXT(__aneri_dmi_read_metadata, "byond:dmi_read_metadata")(path)
 /* This comment bypasses grep checks */ var/static/__aneri_dmi_read_metadata
 
 /// Lists the icon state names in a .dmi file without decoding its pixels.
 /// Runtimes if the file can't be read or has no DMI metadata.
 ///
-/// Rust: `fn dmi_read_states(path: PathBuf) -> ByondResult<Vec<String>>`
+/// Rust: `fn dmi_read_states(path: &Path) -> ByondResult<Vec<String>>`
 #define aneri_raw_dmi_read_states(path) __ANERI_EXT(__aneri_dmi_read_states, "byond:dmi_read_states")(path)
 /* This comment bypasses grep checks */ var/static/__aneri_dmi_read_states
 
@@ -192,7 +192,7 @@
 /// Its finish proc will not be called.
 /// Returns false if the request already finished.
 ///
-/// Rust: `fn http_cancel(id: String) -> bool`
+/// Rust: `fn http_cancel(id: &str) -> bool`
 #define aneri_raw_http_cancel(id) __ANERI_EXT(__aneri_http_cancel, "byond:http_cancel")(id)
 /* This comment bypasses grep checks */ var/static/__aneri_http_cancel
 
@@ -209,7 +209,7 @@
 /// * output_file - (optional) Path to save the response body to, for binary or large (over 16 MiB) responses. The returned body is null when this is set.
 /// * timeout - (optional) Seconds the whole request may take, body included. Null waits forever.
 ///
-/// Rust: `fn http_send(method: String, url: String, headers: Option<Vec<(String, String)>>, body: Option<String>, body_file: Option<PathBuf>, output_file: Option<PathBuf>, timeout: Option<f32>) -> String`
+/// Rust: `fn http_send(method: &str, url: String, headers: Option<Vec<(String, String)>>, body: Option<String>, body_file: Option<PathBuf>, output_file: Option<PathBuf>, timeout: Option<f32>) -> ByondValue`
 #define aneri_raw_http_send(method, url, headers...) __ANERI_EXT(__aneri_http_send, "byond:http_send")(method, url, headers)
 /* This comment bypasses grep checks */ var/static/__aneri_http_send
 
@@ -225,7 +225,7 @@
 /// * output_file - (optional) Path to save the response body to, for binary or large (over 16 MiB) responses. The returned body is null when this is set.
 /// * timeout - (optional) Seconds the whole request may take, body included. Null waits forever.
 ///
-/// Rust: `fn http_send_and_forget(method: String, url: String, headers: Option<Vec<(String, String)>>, body: Option<String>, body_file: Option<PathBuf>, output_file: Option<PathBuf>, timeout: Option<f32>)`
+/// Rust: `fn http_send_and_forget(method: &str, url: String, headers: Option<Vec<(String, String)>>, body: Option<String>, body_file: Option<PathBuf>, output_file: Option<PathBuf>, timeout: Option<f32>)`
 #define aneri_raw_http_send_and_forget(method, url, headers...) __ANERI_EXT(__aneri_http_send_and_forget, "byond:http_send_and_forget")(method, url, headers)
 /* This comment bypasses grep checks */ var/static/__aneri_http_send_and_forget
 
@@ -241,7 +241,7 @@
 /// * output_file - (optional) Path to save the response body to, for binary or large (over 16 MiB) responses. The returned body is null when this is set.
 /// * timeout - (optional) Seconds the whole request may take, body included. Null waits forever.
 ///
-/// Rust: `fn http_send_blocking(method: String, url: String, headers: Option<Vec<(String, String)>>, body: Option<String>, body_file: Option<PathBuf>, output_file: Option<PathBuf>, timeout: Option<f32>) -> ByondResult<[ByondValue; 4]>`
+/// Rust: `fn http_send_blocking(method: &str, url: String, headers: Option<Vec<(String, String)>>, body: Option<String>, body_file: Option<PathBuf>, output_file: Option<PathBuf>, timeout: Option<f32>) -> ByondResult<[ByondValue; 4]>`
 #define aneri_raw_http_send_blocking(method, url, headers...) __ANERI_EXT(__aneri_http_send_blocking, "byond:http_send_blocking")(method, url, headers)
 /* This comment bypasses grep checks */ var/static/__aneri_http_send_blocking
 
@@ -318,49 +318,49 @@
 /// `aneri_rand_string` on a `/datum/rng`.
 /// Null if the generator was deleted.
 ///
-/// Rust: `fn instanced_random_string_alphanumeric(key_high: f32, key_low: f32, length: usize) -> Option<String>`
+/// Rust: `fn instanced_random_string_alphanumeric(key_high: f32, key_low: f32, length: usize) -> Option<ByondValue>`
 #define aneri_raw_instanced_random_string_alphanumeric(key_high, key_low, length) __ANERI_EXT(__aneri_instanced_random_string_alphanumeric, "byond:instanced_random_string_alphanumeric")(key_high, key_low, length)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_random_string_alphanumeric
 
 /// `aneri_regex_find` on a `/datum/regex`.
 /// Null if the regex was deleted.
 ///
-/// Rust: `fn instanced_regex_find(key_high: f32, key_low: f32, haystack: String) -> ByondResult<ByondValue>`
+/// Rust: `fn instanced_regex_find(key_high: f32, key_low: f32, haystack: &str) -> ByondResult<ByondValue>`
 #define aneri_raw_instanced_regex_find(key_high, key_low, haystack) __ANERI_EXT(__aneri_instanced_regex_find, "byond:instanced_regex_find")(key_high, key_low, haystack)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_regex_find
 
 /// `aneri_regex_is_match` on a `/datum/regex`.
 /// Null if the regex was deleted.
 ///
-/// Rust: `fn instanced_regex_is_match(key_high: f32, key_low: f32, haystack: String) -> Option<bool>`
+/// Rust: `fn instanced_regex_is_match(key_high: f32, key_low: f32, haystack: &str) -> Option<bool>`
 #define aneri_raw_instanced_regex_is_match(key_high, key_low, haystack) __ANERI_EXT(__aneri_instanced_regex_is_match, "byond:instanced_regex_is_match")(key_high, key_low, haystack)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_regex_is_match
 
 /// `aneri_regex_replace` on a `/datum/regex`.
 /// Null if the regex was deleted.
 ///
-/// Rust: `fn instanced_regex_replace(key_high: f32, key_low: f32, haystack: String, with: String) -> ByondResult<ByondValue>`
+/// Rust: `fn instanced_regex_replace(key_high: f32, key_low: f32, haystack: &str, with: &str) -> ByondResult<ByondValue>`
 #define aneri_raw_instanced_regex_replace(key_high, key_low, haystack, with) __ANERI_EXT(__aneri_instanced_regex_replace, "byond:instanced_regex_replace")(key_high, key_low, haystack, with)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_regex_replace
 
 /// `aneri_regex_replace_all` on a `/datum/regex`.
 /// Null if the regex was deleted.
 ///
-/// Rust: `fn instanced_regex_replace_all(key_high: f32, key_low: f32, haystack: String, with: String) -> ByondResult<ByondValue>`
+/// Rust: `fn instanced_regex_replace_all(key_high: f32, key_low: f32, haystack: &str, with: &str) -> ByondResult<ByondValue>`
 #define aneri_raw_instanced_regex_replace_all(key_high, key_low, haystack, with) __ANERI_EXT(__aneri_instanced_regex_replace_all, "byond:instanced_regex_replace_all")(key_high, key_low, haystack, with)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_regex_replace_all
 
 /// `aneri_regex_split` on a `/datum/regex`.
 /// Null if the regex was deleted.
 ///
-/// Rust: `fn instanced_regex_split(key_high: f32, key_low: f32, haystack: String) -> ByondResult<ByondValue>`
+/// Rust: `fn instanced_regex_split(key_high: f32, key_low: f32, haystack: &str) -> ByondResult<ByondValue>`
 #define aneri_raw_instanced_regex_split(key_high, key_low, haystack) __ANERI_EXT(__aneri_instanced_regex_split, "byond:instanced_regex_split")(key_high, key_low, haystack)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_regex_split
 
 /// `aneri_regex_splitn` on a `/datum/regex`.
 /// Null if the regex was deleted.
 ///
-/// Rust: `fn instanced_regex_splitn(key_high: f32, key_low: f32, haystack: String, limit: usize) -> ByondResult<ByondValue>`
+/// Rust: `fn instanced_regex_splitn(key_high: f32, key_low: f32, haystack: &str, limit: usize) -> ByondResult<ByondValue>`
 #define aneri_raw_instanced_regex_splitn(key_high, key_low, haystack, limit) __ANERI_EXT(__aneri_instanced_regex_splitn, "byond:instanced_regex_splitn")(key_high, key_low, haystack, limit)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_regex_splitn
 
@@ -375,7 +375,7 @@
 /// * prob
 /// * skip_whitespace - (optional)
 ///
-/// Rust: `fn instanced_replace_chars_prob(key_high: f32, key_low: f32, input: String, replacement: String, prob: f32, skip_whitespace: Option<bool>) -> Option<String>`
+/// Rust: `fn instanced_replace_chars_prob(key_high: f32, key_low: f32, input: &str, replacement: &str, prob: f32, skip_whitespace: Option<bool>) -> Option<ByondValue>`
 #define aneri_raw_instanced_replace_chars_prob(key_high, key_low, input, replacement, prob, skip_whitespace...) __ANERI_EXT(__aneri_instanced_replace_chars_prob, "byond:instanced_replace_chars_prob")(key_high, key_low, input, replacement, prob, skip_whitespace)
 /* This comment bypasses grep checks */ var/static/__aneri_instanced_replace_chars_prob
 
@@ -525,7 +525,7 @@
 /// * frequency - (optional)
 /// * octaves - (optional)
 ///
-/// Rust: `fn noise_grid(kind: String, seed: u32, width: u32, height: u32, frequency: Option<f32>, octaves: Option<u32>) -> ByondResult<Vec<f32>>`
+/// Rust: `fn noise_grid(kind: &str, seed: u32, width: u32, height: u32, frequency: Option<f32>, octaves: Option<u32>) -> ByondResult<Vec<f32>>`
 #define aneri_raw_noise_grid(kind, seed, width, height, frequency...) __ANERI_EXT(__aneri_noise_grid, "byond:noise_grid")(kind, seed, width, height, frequency)
 /* This comment bypasses grep checks */ var/static/__aneri_noise_grid
 
@@ -607,7 +607,7 @@
 /// * length
 /// * secure - (optional) Use the slower, cryptographically secure generator, default false.
 ///
-/// Rust: `fn random_string_alphanumeric(length: usize, secure: Option<bool>) -> String`
+/// Rust: `fn random_string_alphanumeric(length: usize, secure: Option<bool>) -> ByondValue`
 #define aneri_raw_random_string_alphanumeric(length, secure...) __ANERI_EXT(__aneri_random_string_alphanumeric, "byond:random_string_alphanumeric")(length, secure)
 /* This comment bypasses grep checks */ var/static/__aneri_random_string_alphanumeric
 
@@ -622,21 +622,21 @@
 /// Positions are byte offsets, starting at 1.
 /// Runtimes on an invalid pattern.
 ///
-/// Rust: `fn regex_find(regex: String, haystack: String) -> ByondResult<ByondValue>`
+/// Rust: `fn regex_find(regex: &str, haystack: &str) -> ByondResult<ByondValue>`
 #define aneri_raw_regex_find(regex, haystack) __ANERI_EXT(__aneri_regex_find, "byond:regex_find")(regex, haystack)
 /* This comment bypasses grep checks */ var/static/__aneri_regex_find
 
 /// Compiles the pattern behind a `/datum/regex` and stores its key on `src`.
 /// Runtimes on an invalid pattern.
 ///
-/// Rust: `fn regex_new(src: &ByondValue, regex: String) -> ByondResult<()>`
+/// Rust: `fn regex_new(src: &ByondValue, regex: &str) -> ByondResult<()>`
 #define aneri_raw_regex_new(src, regex) __ANERI_EXT(__aneri_regex_new, "byond:regex_new")(src, regex)
 /* This comment bypasses grep checks */ var/static/__aneri_regex_new
 
 /// Like `aneri_regex_split`, but returns at most `limit` pieces.
 /// The last piece holds the rest of the text, unsplit.
 ///
-/// Rust: `fn regex_splitn(regex: String, haystack: String, limit: usize) -> ByondResult<ByondValue>`
+/// Rust: `fn regex_splitn(regex: &str, haystack: &str, limit: usize) -> ByondResult<ByondValue>`
 #define aneri_raw_regex_splitn(regex, haystack, limit) __ANERI_EXT(__aneri_regex_splitn, "byond:regex_splitn")(regex, haystack, limit)
 /* This comment bypasses grep checks */ var/static/__aneri_regex_splitn
 
@@ -650,7 +650,7 @@
 /// * skip_whitespace - (optional) Leave spaces, tabs and newlines alone, default false.
 /// * secure - (optional) Use the slower, cryptographically secure generator, default false.
 ///
-/// Rust: `fn replace_chars_prob(input: String, replacement: String, prob: f32, skip_whitespace: Option<bool>, secure: Option<bool>) -> String`
+/// Rust: `fn replace_chars_prob(input: &str, replacement: &str, prob: f32, skip_whitespace: Option<bool>, secure: Option<bool>) -> ByondValue`
 #define aneri_raw_replace_chars_prob(input, replacement, prob, skip_whitespace...) __ANERI_EXT(__aneri_replace_chars_prob, "byond:replace_chars_prob")(input, replacement, prob, skip_whitespace)
 /* This comment bypasses grep checks */ var/static/__aneri_replace_chars_prob
 
@@ -675,7 +675,7 @@
 /// Sets the folder where panic reports are written, creating it if needed.
 /// If that fails, reports go to the current folder.
 ///
-/// Rust: `fn set_panic_output_folder(path: String)`
+/// Rust: `fn set_panic_output_folder(path: &Path)`
 #define aneri_raw_set_panic_output_folder(path) __ANERI_EXT(__aneri_set_panic_output_folder, "byond:set_panic_output_folder")(path)
 /* This comment bypasses grep checks */ var/static/__aneri_set_panic_output_folder
 
@@ -699,7 +699,7 @@
 /// Cancels a background query that is not part of a transaction.
 /// Its finish proc will not be called.
 ///
-/// Rust: `fn sql_cancel(id: String) -> bool`
+/// Rust: `fn sql_cancel(id: &str) -> bool`
 #define aneri_raw_sql_cancel(id) __ANERI_EXT(__aneri_sql_cancel, "byond:sql_cancel")(id)
 /* This comment bypasses grep checks */ var/static/__aneri_sql_cancel
 
@@ -738,7 +738,7 @@
 /// * special_columns - (optional) Column name to SQL expression used for every row. Each `?` in it is that row's value for the column.
 /// * timeout - (optional) Seconds for getting a connection plus running the query. Null waits forever.
 ///
-/// Rust: `fn sql_insert(mode: u8, pool: Option<ByondSlotKey>, transaction: Option<ByondSlotKey>, table: String, rows: &ByondValue, duplicate_key: &ByondValue, ignore_errors: bool, special_columns: Option<Vec<(String, String)>>, timeout: Option<f32>) -> ByondResult<ByondValue>`
+/// Rust: `fn sql_insert(mode: u8, pool: Option<ByondSlotKey>, transaction: Option<ByondSlotKey>, table: &str, rows: &ByondValue, duplicate_key: &ByondValue, ignore_errors: bool, special_columns: Option<Vec<(String, String)>>, timeout: Option<f32>) -> ByondResult<ByondValue>`
 #define aneri_raw_sql_insert(mode, pool, transaction, table, rows, duplicate_key, ignore_errors, special_columns...) __ANERI_EXT(__aneri_sql_insert, "byond:sql_insert")(mode, pool, transaction, table, rows, duplicate_key, ignore_errors, special_columns)
 /* This comment bypasses grep checks */ var/static/__aneri_sql_insert
 
@@ -777,7 +777,7 @@
 /// * id
 /// * block_us - (optional) Microseconds to freeze the server waiting for the result. Null or 0 returns at once.
 ///
-/// Rust: `fn sql_take(id: String, block_us: Option<f32>) -> ByondResult<ByondValue>`
+/// Rust: `fn sql_take(id: &str, block_us: Option<f32>) -> ByondResult<ByondValue>`
 #define aneri_raw_sql_take(id, block_us...) __ANERI_EXT(__aneri_sql_take, "byond:sql_take")(id, block_us)
 /* This comment bypasses grep checks */ var/static/__aneri_sql_take
 
@@ -798,7 +798,7 @@
 /// * commit
 /// * timeout - (optional)
 ///
-/// Rust: `fn sql_transaction_end(key_high: f32, key_low: f32, commit: bool, timeout: Option<f32>) -> String`
+/// Rust: `fn sql_transaction_end(key_high: f32, key_low: f32, commit: bool, timeout: Option<f32>) -> ByondValue`
 #define aneri_raw_sql_transaction_end(key_high, key_low, commit, timeout...) __ANERI_EXT(__aneri_sql_transaction_end, "byond:sql_transaction_end")(key_high, key_low, commit, timeout)
 /* This comment bypasses grep checks */ var/static/__aneri_sql_transaction_end
 
@@ -817,7 +817,7 @@
 /// Decodes a TOML file into an assoc list.
 /// Runtimes if it can't be read or isn't valid TOML.
 ///
-/// Rust: `fn toml_decode_file(path: PathBuf) -> ByondResult<ByondValue>`
+/// Rust: `fn toml_decode_file(path: &Path) -> ByondResult<ByondValue>`
 #define aneri_raw_toml_decode_file(path) __ANERI_EXT(__aneri_toml_decode_file, "byond:toml_decode_file")(path)
 /* This comment bypasses grep checks */ var/static/__aneri_toml_decode_file
 
@@ -825,14 +825,14 @@
 /// replacing what was there and creating missing parent folders.
 /// Runtimes if it can't be represented as TOML or the write fails.
 ///
-/// Rust: `fn toml_encode_file(path: PathBuf, value: ByondValue) -> ByondResult<()>`
+/// Rust: `fn toml_encode_file(path: &Path, value: ByondValue) -> ByondResult<()>`
 #define aneri_raw_toml_encode_file(path, value) __ANERI_EXT(__aneri_toml_encode_file, "byond:toml_encode_file")(path, value)
 /* This comment bypasses grep checks */ var/static/__aneri_toml_encode_file
 
 /// Whether the file at `path` is a valid TOML document.
 /// Returns false if it can't be read.
 ///
-/// Rust: `fn toml_file_is_valid(path: PathBuf) -> bool`
+/// Rust: `fn toml_file_is_valid(path: &Path) -> bool`
 #define aneri_raw_toml_file_is_valid(path) __ANERI_EXT(__aneri_toml_file_is_valid, "byond:toml_file_is_valid")(path)
 /* This comment bypasses grep checks */ var/static/__aneri_toml_file_is_valid
 
@@ -840,7 +840,7 @@
 /// No more events arrive for it.
 /// Returns false if it was already closed.
 ///
-/// Rust: `fn websocket_close(id: String) -> bool`
+/// Rust: `fn websocket_close(id: &str) -> bool`
 #define aneri_raw_websocket_close(id) __ANERI_EXT(__aneri_websocket_close, "byond:websocket_close")(id)
 /* This comment bypasses grep checks */ var/static/__aneri_websocket_close
 
@@ -853,14 +853,14 @@
 /// * reconnect - (optional) Reconnect with backoff when the connection drops, until closed.
 /// * binary_folder - (optional) Folder to save binary messages to. Without one, a binary message closes the connection.
 ///
-/// Rust: `fn websocket_connect(url: String, headers: Option<Vec<(String, String)>>, reconnect: Option<bool>, binary_folder: Option<PathBuf>) -> String`
+/// Rust: `fn websocket_connect(url: String, headers: Option<Vec<(String, String)>>, reconnect: Option<bool>, binary_folder: Option<PathBuf>) -> ByondValue`
 #define aneri_raw_websocket_connect(url, headers...) __ANERI_EXT(__aneri_websocket_connect, "byond:websocket_connect")(url, headers)
 /* This comment bypasses grep checks */ var/static/__aneri_websocket_connect
 
 /// Sends a text message on an open websocket.
 /// Returns false if the id is unknown or the socket is closed.
 ///
-/// Rust: `fn websocket_send(id: String, text: String) -> bool`
+/// Rust: `fn websocket_send(id: &str, text: String) -> bool`
 #define aneri_raw_websocket_send(id, text) __ANERI_EXT(__aneri_websocket_send, "byond:websocket_send")(id, text)
 /* This comment bypasses grep checks */ var/static/__aneri_websocket_send
 
@@ -869,7 +869,7 @@
 /// Returns null if the header has no length.
 /// Runtimes if the file can't be opened or isn't a format it knows.
 ///
-/// Rust: `fn audio_length(path: PathBuf) -> ByondResult<Option<f32>>`
+/// Rust: `fn audio_length(path: &Path) -> ByondResult<Option<f32>>`
 #define aneri_audio_length(path) __ANERI_EXT(__aneri_audio_length, "byond:audio_length")(path)
 /* This comment bypasses grep checks */ var/static/__aneri_audio_length
 
@@ -877,13 +877,13 @@
 /// Bytes that aren't valid UTF-8 are replaced, so binary data won't survive.
 /// Returns null if the input isn't valid base64.
 ///
-/// Rust: `fn base64_decode(data: String) -> Option<String>`
+/// Rust: `fn base64_decode(data: &str) -> Option<ByondValue>`
 #define aneri_base64_decode(data) __ANERI_EXT(__aneri_base64_decode, "byond:base64_decode")(data)
 /* This comment bypasses grep checks */ var/static/__aneri_base64_decode
 
 /// Encodes text as standard base64, with `=` padding.
 ///
-/// Rust: `fn base64_encode(data: String) -> String`
+/// Rust: `fn base64_encode(data: &[u8]) -> ByondValue`
 #define aneri_base64_encode(data) __ANERI_EXT(__aneri_base64_encode, "byond:base64_encode")(data)
 /* This comment bypasses grep checks */ var/static/__aneri_base64_encode
 
@@ -891,14 +891,14 @@
 /// Bytes that aren't valid UTF-8 are replaced, so binary data won't survive.
 /// Returns null if the input isn't valid base64.
 ///
-/// Rust: `fn base64url_decode(data: String) -> Option<String>`
+/// Rust: `fn base64url_decode(data: &str) -> Option<ByondValue>`
 #define aneri_base64url_decode(data) __ANERI_EXT(__aneri_base64url_decode, "byond:base64url_decode")(data)
 /* This comment bypasses grep checks */ var/static/__aneri_base64url_decode
 
 /// Encodes text as URL-safe base64, with `=` padding.
 /// It uses `-` and `_` instead of `+` and `/`.
 ///
-/// Rust: `fn base64url_encode(data: String) -> String`
+/// Rust: `fn base64url_encode(data: &[u8]) -> ByondValue`
 #define aneri_base64url_encode(data) __ANERI_EXT(__aneri_base64url_encode, "byond:base64url_encode")(data)
 /* This comment bypasses grep checks */ var/static/__aneri_base64url_encode
 
@@ -915,7 +915,7 @@
 /// Like `aneri_levenshtein`,
 /// but swapping two characters next to each other also counts as one edit.
 ///
-/// Rust: `fn damerau_levenshtein(a: String, b: String) -> usize`
+/// Rust: `fn damerau_levenshtein(a: &str, b: &str) -> usize`
 #define aneri_damerau_levenshtein(a, b) __ANERI_EXT(__aneri_damerau_levenshtein, "byond:damerau_levenshtein")(a, b)
 /* This comment bypasses grep checks */ var/static/__aneri_damerau_levenshtein
 
@@ -925,7 +925,7 @@
 /// * string
 /// * placeholder - (optional) Text for characters it can't convert, default `[?]`.
 ///
-/// Rust: `fn deunicode(string: String, placeholder: Option<String>) -> String`
+/// Rust: `fn deunicode<'a>(string: &'a str, placeholder: Option<&str>) -> Cow<'a, str>`
 #define aneri_deunicode(string, placeholder...) __ANERI_EXT(__aneri_deunicode, "byond:deunicode")(string, placeholder)
 /* This comment bypasses grep checks */ var/static/__aneri_deunicode
 
@@ -934,7 +934,7 @@
 /// Creates any missing folders on the way to `path`.
 /// Runtimes if a pixel is malformed or there aren't exactly `width * height` of them.
 ///
-/// Rust: `fn dmi_create_png(path: PathBuf, width: u32, height: u32, data: String) -> ByondResult<()>`
+/// Rust: `fn dmi_create_png(path: &Path, width: u32, height: u32, data: &str) -> ByondResult<()>`
 #define aneri_dmi_create_png(path, width, height, data) __ANERI_EXT(__aneri_dmi_create_png, "byond:dmi_create_png")(path, width, height, data)
 /* This comment bypasses grep checks */ var/static/__aneri_dmi_create_png
 
@@ -944,7 +944,7 @@
 /// The output is always 8-bit RGBA, so a paletted file gets bigger.
 /// Runtimes if the file can't be read or written, or `metadata` is malformed.
 ///
-/// Rust: `fn dmi_inject_metadata(path: PathBuf, metadata: &ByondValue) -> ByondResult<()>`
+/// Rust: `fn dmi_inject_metadata(path: &Path, metadata: &ByondValue) -> ByondResult<()>`
 #define aneri_dmi_inject_metadata(path, metadata) __ANERI_EXT(__aneri_dmi_inject_metadata, "byond:dmi_inject_metadata")(path, metadata)
 /* This comment bypasses grep checks */ var/static/__aneri_dmi_inject_metadata
 
@@ -959,7 +959,7 @@
 /// * height
 /// * filter - (optional) One of the `ANERI_RESIZE_*` defines: `catmull`, `triangle`, `gaussian` or `lanczos3`. Anything else is nearest-neighbor.
 ///
-/// Rust: `fn dmi_resize_png(path: PathBuf, width: u32, height: u32, filter: Option<String>) -> ByondResult<()>`
+/// Rust: `fn dmi_resize_png(path: &Path, width: u32, height: u32, filter: Option<&str>) -> ByondResult<()>`
 #define aneri_dmi_resize_png(path, width, height, filter...) __ANERI_EXT(__aneri_dmi_resize_png, "byond:dmi_resize_png")(path, width, height, filter)
 /* This comment bypasses grep checks */ var/static/__aneri_dmi_resize_png
 
@@ -967,7 +967,7 @@
 /// The output is always 8-bit RGBA, so a paletted file gets bigger.
 /// Runtimes if the file can't be read or written.
 ///
-/// Rust: `fn dmi_strip_metadata(path: PathBuf) -> ByondResult<()>`
+/// Rust: `fn dmi_strip_metadata(path: &Path) -> ByondResult<()>`
 #define aneri_dmi_strip_metadata(path) __ANERI_EXT(__aneri_dmi_strip_metadata, "byond:dmi_strip_metadata")(path)
 /* This comment bypasses grep checks */ var/static/__aneri_dmi_strip_metadata
 
@@ -975,20 +975,20 @@
 /// No newline is added.
 /// Returns false on failure.
 ///
-/// Rust: `fn file_append(path: PathBuf, data: String) -> bool`
+/// Rust: `fn file_append(path: &Path, data: &[u8]) -> bool`
 #define aneri_file_append(path, data) __ANERI_EXT(__aneri_file_append, "byond:file_append")(path, data)
 /* This comment bypasses grep checks */ var/static/__aneri_file_append
 
 /// Deletes a file.
 /// Returns false on failure, including when it didn't exist.
 ///
-/// Rust: `fn file_delete(path: PathBuf) -> bool`
+/// Rust: `fn file_delete(path: &Path) -> bool`
 #define aneri_file_delete(path) __ANERI_EXT(__aneri_file_delete, "byond:file_delete")(path)
 /* This comment bypasses grep checks */ var/static/__aneri_file_delete
 
 /// Whether a file or folder exists at `path`.
 ///
-/// Rust: `fn file_exists(path: PathBuf) -> bool`
+/// Rust: `fn file_exists(path: &Path) -> bool`
 #define aneri_file_exists(path) __ANERI_EXT(__aneri_file_exists, "byond:file_exists")(path)
 /* This comment bypasses grep checks */ var/static/__aneri_file_exists
 
@@ -996,7 +996,7 @@
 /// so a last line with no newline after it isn't counted.
 /// Returns null if the file can't be opened.
 ///
-/// Rust: `fn file_get_line_count(path: PathBuf) -> Option<usize>`
+/// Rust: `fn file_get_line_count(path: &Path) -> Option<usize>`
 #define aneri_file_get_line_count(path) __ANERI_EXT(__aneri_file_get_line_count, "byond:file_get_line_count")(path)
 /* This comment bypasses grep checks */ var/static/__aneri_file_get_line_count
 
@@ -1004,7 +1004,7 @@
 /// Every `\r` is removed, so Windows line endings come back as `\n`.
 /// Returns null if the file can't be read or isn't valid UTF-8.
 ///
-/// Rust: `fn file_read(path: PathBuf) -> Option<String>`
+/// Rust: `fn file_read(path: &Path) -> Option<ByondValue>`
 #define aneri_file_read(path) __ANERI_EXT(__aneri_file_read, "byond:file_read")(path)
 /* This comment bypasses grep checks */ var/static/__aneri_file_read
 
@@ -1017,7 +1017,7 @@
 /// * path
 /// * line - Which line, counting from 0.
 ///
-/// Rust: `fn file_seek_line(path: PathBuf, line: usize) -> Option<String>`
+/// Rust: `fn file_seek_line(path: &Path, line: usize) -> Option<String>`
 #define aneri_file_seek_line(path, line) __ANERI_EXT(__aneri_file_seek_line, "byond:file_seek_line")(path, line)
 /* This comment bypasses grep checks */ var/static/__aneri_file_seek_line
 
@@ -1025,7 +1025,7 @@
 /// Creates missing parent folders.
 /// Returns false on failure.
 ///
-/// Rust: `fn file_write(path: PathBuf, data: String) -> bool`
+/// Rust: `fn file_write(path: &Path, data: &[u8]) -> bool`
 #define aneri_file_write(path, data) __ANERI_EXT(__aneri_file_write, "byond:file_write")(path, data)
 /* This comment bypasses grep checks */ var/static/__aneri_file_write
 
@@ -1038,7 +1038,7 @@
 /// * format - The codes are listed in the `chrono` crate's `strftime` docs.
 /// * offset - (optional) Hours from UTC, like -5. Null uses the server's own time zone.
 ///
-/// Rust: `fn format_timestamp(format: String, offset: Option<i32>) -> Option<String>`
+/// Rust: `fn format_timestamp(format: &str, offset: Option<i32>) -> Option<ByondValue>`
 #define aneri_format_timestamp(format, offset...) __ANERI_EXT(__aneri_format_timestamp, "byond:format_timestamp")(format, offset)
 /* This comment bypasses grep checks */ var/static/__aneri_format_timestamp
 
@@ -1050,7 +1050,7 @@
 /// * rev - Anything `git rev-parse` accepts.
 /// * format - (optional) A strftime-style string, like `%Y-%m-%d %H:%M`. Null gives `%F`, which is `YYYY-MM-DD`.
 ///
-/// Rust: `fn git_commit_date(rev: String, format: Option<String>) -> Option<String>`
+/// Rust: `fn git_commit_date(rev: &str, format: Option<&str>) -> Option<ByondValue>`
 #define aneri_git_commit_date(rev, format...) __ANERI_EXT(__aneri_git_commit_date, "byond:git_commit_date")(rev, format)
 /* This comment bypasses grep checks */ var/static/__aneri_git_commit_date
 
@@ -1063,7 +1063,7 @@
 /// Arguments:
 /// * format - (optional) A strftime-style string, like `%Y-%m-%d %H:%M`. Null gives `%F`, which is `YYYY-MM-DD`.
 ///
-/// Rust: `fn git_commit_date_head(format: Option<String>) -> Option<String>`
+/// Rust: `fn git_commit_date_head(format: Option<&str>) -> Option<ByondValue>`
 #define aneri_git_commit_date_head(format...) __ANERI_EXT(__aneri_git_commit_date_head, "byond:git_commit_date_head")(format)
 /* This comment bypasses grep checks */ var/static/__aneri_git_commit_date_head
 
@@ -1073,14 +1073,14 @@
 /// Arguments:
 /// * rev - Anything `git rev-parse` accepts.
 ///
-/// Rust: `fn git_revparse(rev: String) -> Option<String>`
+/// Rust: `fn git_revparse(rev: &str) -> Option<ByondValue>`
 #define aneri_git_revparse(rev) __ANERI_EXT(__aneri_git_revparse, "byond:git_revparse")(rev)
 /* This comment bypasses grep checks */ var/static/__aneri_git_revparse
 
 /// How many positions have a different character in `a` and `b`.
 /// Returns null if they aren't the same length.
 ///
-/// Rust: `fn hamming(a: String, b: String) -> Option<usize>`
+/// Rust: `fn hamming(a: &str, b: &str) -> Option<usize>`
 #define aneri_hamming(a, b) __ANERI_EXT(__aneri_hamming, "byond:hamming")(a, b)
 /* This comment bypasses grep checks */ var/static/__aneri_hamming
 
@@ -1093,7 +1093,7 @@
 /// * algorithm - `md5`, `sha1`, `sha224`, `sha256` (or `sha2`), `sha384`, `sha512`, `sha512_224`, `sha512_256`, `sha3_224`, `sha3_256` (or `sha3`), `sha3_384`, `sha3_512`, `blake3`, `xxh32`, `xxh64`, `xxh3`, `crc32` or `crc32c`.
 /// * data
 ///
-/// Rust: `fn hash(algorithm: String, data: String) -> Option<String>`
+/// Rust: `fn hash(algorithm: &str, data: &[u8]) -> Option<ByondValue>`
 #define aneri_hash(algorithm, data) __ANERI_EXT(__aneri_hash, "byond:hash")(algorithm, data)
 /* This comment bypasses grep checks */ var/static/__aneri_hash
 
@@ -1105,7 +1105,7 @@
 /// * algorithm - Same names as `aneri_hash`.
 /// * file
 ///
-/// Rust: `fn hash_file(algorithm: String, file: PathBuf) -> Option<String>`
+/// Rust: `fn hash_file(algorithm: &str, file: &Path) -> Option<ByondValue>`
 #define aneri_hash_file(algorithm, file) __ANERI_EXT(__aneri_hash_file, "byond:hash_file")(algorithm, file)
 /* This comment bypasses grep checks */ var/static/__aneri_hash_file
 
@@ -1113,7 +1113,7 @@
 /// Bytes that aren't valid UTF-8 are replaced, so binary data won't survive.
 /// Returns null if the input isn't valid hex.
 ///
-/// Rust: `fn hex_decode(input: String) -> Option<String>`
+/// Rust: `fn hex_decode(input: &str) -> Option<ByondValue>`
 #define aneri_hex_decode(input) __ANERI_EXT(__aneri_hex_decode, "byond:hex_decode")(input)
 /* This comment bypasses grep checks */ var/static/__aneri_hex_decode
 
@@ -1123,28 +1123,28 @@
 /// * input
 /// * upper - (optional) Use `A-F` instead of `a-f`, default false.
 ///
-/// Rust: `fn hex_encode(input: String, upper: Option<bool>) -> String`
+/// Rust: `fn hex_encode(input: &[u8], upper: Option<bool>) -> ByondValue`
 #define aneri_hex_encode(input, upper...) __ANERI_EXT(__aneri_hex_encode, "byond:hex_encode")(input, upper)
 /* This comment bypasses grep checks */ var/static/__aneri_hex_encode
 
 /// The current UTC time, like `2026-11-19 14:03:27.512`.
 /// Same format as the timestamps in `aneri_log_write`.
 ///
-/// Rust: `fn human_readable_timestamp() -> String`
+/// Rust: `fn human_readable_timestamp() -> ByondValue`
 #define aneri_human_readable_timestamp(...) __ANERI_EXT(__aneri_human_readable_timestamp, "byond:human_readable_timestamp")()
 /* This comment bypasses grep checks */ var/static/__aneri_human_readable_timestamp
 
 /// Whether `json` is valid JSON.
 /// Use DM's `json_decode()` to actually decode it.
 ///
-/// Rust: `fn json_is_valid(json: String) -> bool`
+/// Rust: `fn json_is_valid(json: &str) -> bool`
 #define aneri_json_is_valid(json) __ANERI_EXT(__aneri_json_is_valid, "byond:json_is_valid")(json)
 /* This comment bypasses grep checks */ var/static/__aneri_json_is_valid
 
 /// How many single-character inserts, deletes or substitutions
 /// turn `a` into `b`.
 ///
-/// Rust: `fn levenshtein(a: String, b: String) -> usize`
+/// Rust: `fn levenshtein(a: &str, b: &str) -> usize`
 #define aneri_levenshtein(a, b) __ANERI_EXT(__aneri_levenshtein, "byond:levenshtein")(a, b)
 /* This comment bypasses grep checks */ var/static/__aneri_levenshtein
 
@@ -1189,7 +1189,7 @@
 /// Creates a folder and any missing parents.
 /// Returns true if the folder exists afterwards, even if it already did.
 ///
-/// Rust: `fn mkdir(path: PathBuf) -> bool`
+/// Rust: `fn mkdir(path: &Path) -> bool`
 #define aneri_mkdir(path) __ANERI_EXT(__aneri_mkdir, "byond:mkdir")(path)
 /* This comment bypasses grep checks */ var/static/__aneri_mkdir
 
@@ -1208,21 +1208,21 @@
 /// * frequency - (optional)
 /// * octaves - (optional)
 ///
-/// Rust: `fn noise_at(kind: String, seed: u32, x: f32, y: f32, frequency: Option<f32>, octaves: Option<u32>) -> ByondResult<f32>`
+/// Rust: `fn noise_at(kind: &str, seed: u32, x: f32, y: f32, frequency: Option<f32>, octaves: Option<u32>) -> ByondResult<f32>`
 #define aneri_noise_at(kind, seed, x, y, frequency...) __ANERI_EXT(__aneri_noise_at, "byond:noise_at")(kind, seed, x, y, frequency)
 /* This comment bypasses grep checks */ var/static/__aneri_noise_at
 
 /// `aneri_damerau_levenshtein` scaled from 0 to 1,
 /// where 1 means the strings are the same.
 ///
-/// Rust: `fn normalized_damerau_levenshtein(a: String, b: String) -> f32`
+/// Rust: `fn normalized_damerau_levenshtein(a: &str, b: &str) -> f32`
 #define aneri_normalized_damerau_levenshtein(a, b) __ANERI_EXT(__aneri_normalized_damerau_levenshtein, "byond:normalized_damerau_levenshtein")(a, b)
 /* This comment bypasses grep checks */ var/static/__aneri_normalized_damerau_levenshtein
 
 /// `aneri_levenshtein` scaled from 0 to 1,
 /// where 1 means the strings are the same.
 ///
-/// Rust: `fn normalized_levenshtein(a: String, b: String) -> f32`
+/// Rust: `fn normalized_levenshtein(a: &str, b: &str) -> f32`
 #define aneri_normalized_levenshtein(a, b) __ANERI_EXT(__aneri_normalized_levenshtein, "byond:normalized_levenshtein")(a, b)
 /* This comment bypasses grep checks */ var/static/__aneri_normalized_levenshtein
 
@@ -1246,7 +1246,7 @@
 /// Runtimes on an invalid pattern.
 /// The last 32 patterns stay compiled, so reusing one is cheap.
 ///
-/// Rust: `fn regex_is_match(regex: String, haystack: String) -> ByondResult<bool>`
+/// Rust: `fn regex_is_match(regex: &str, haystack: &str) -> ByondResult<bool>`
 #define aneri_regex_is_match(regex, haystack) __ANERI_EXT(__aneri_regex_is_match, "byond:regex_is_match")(regex, haystack)
 /* This comment bypasses grep checks */ var/static/__aneri_regex_is_match
 
@@ -1258,7 +1258,7 @@
 /// * haystack
 /// * with - The replacement. `$1` or `$name` inserts a capture group, `$$` is a literal `$`.
 ///
-/// Rust: `fn regex_replace(regex: String, haystack: String, with: String) -> ByondResult<ByondValue>`
+/// Rust: `fn regex_replace(regex: &str, haystack: &str, with: &str) -> ByondResult<ByondValue>`
 #define aneri_regex_replace(regex, haystack, with) __ANERI_EXT(__aneri_regex_replace, "byond:regex_replace")(regex, haystack, with)
 /* This comment bypasses grep checks */ var/static/__aneri_regex_replace
 
@@ -1270,28 +1270,28 @@
 /// * haystack
 /// * with - The replacement. `$1` or `$name` inserts a capture group, `$$` is a literal `$`.
 ///
-/// Rust: `fn regex_replace_all(regex: String, haystack: String, with: String) -> ByondResult<ByondValue>`
+/// Rust: `fn regex_replace_all(regex: &str, haystack: &str, with: &str) -> ByondResult<ByondValue>`
 #define aneri_regex_replace_all(regex, haystack, with) __ANERI_EXT(__aneri_regex_replace_all, "byond:regex_replace_all")(regex, haystack, with)
 /* This comment bypasses grep checks */ var/static/__aneri_regex_replace_all
 
 /// Splits `haystack` on every match of `regex` and returns the pieces.
 /// Runtimes on an invalid pattern.
 ///
-/// Rust: `fn regex_split(regex: String, haystack: String) -> ByondResult<ByondValue>`
+/// Rust: `fn regex_split(regex: &str, haystack: &str) -> ByondResult<ByondValue>`
 #define aneri_regex_split(regex, haystack) __ANERI_EXT(__aneri_regex_split, "byond:regex_split")(regex, haystack)
 /* This comment bypasses grep checks */ var/static/__aneri_regex_split
 
 /// Deletes a folder and everything inside it.
 /// Returns false on failure.
 ///
-/// Rust: `fn rmdir(path: PathBuf) -> bool`
+/// Rust: `fn rmdir(path: &Path) -> bool`
 #define aneri_rmdir(path) __ANERI_EXT(__aneri_rmdir, "byond:rmdir")(path)
 /* This comment bypasses grep checks */ var/static/__aneri_rmdir
 
 /// Decodes a TOML document into an assoc list.
 /// Runtimes if it isn't valid TOML.
 ///
-/// Rust: `fn toml_decode(toml: String) -> ByondResult<ByondValue>`
+/// Rust: `fn toml_decode(toml: &str) -> ByondResult<ByondValue>`
 #define aneri_toml_decode(toml) __ANERI_EXT(__aneri_toml_decode, "byond:toml_decode")(toml)
 /* This comment bypasses grep checks */ var/static/__aneri_toml_decode
 
@@ -1304,7 +1304,7 @@
 
 /// Whether `toml` is a valid TOML document.
 ///
-/// Rust: `fn toml_is_valid(toml: String) -> bool`
+/// Rust: `fn toml_is_valid(toml: &str) -> bool`
 #define aneri_toml_is_valid(toml) __ANERI_EXT(__aneri_toml_is_valid, "byond:toml_is_valid")(toml)
 /* This comment bypasses grep checks */ var/static/__aneri_toml_is_valid
 
@@ -1319,7 +1319,7 @@
 /// * skew - (optional) How many steps before or after now still count, default 1. Covers clock drift.
 /// * step - (optional) Seconds each code lasts, default 30.
 ///
-/// Rust: `fn totp_check_sha1(token: String, secret: String, digits: Option<usize>, skew: Option<u8>, step: Option<u64>) -> Option<bool>`
+/// Rust: `fn totp_check_sha1(token: &str, secret: String, digits: Option<usize>, skew: Option<u8>, step: Option<u64>) -> Option<bool>`
 #define aneri_totp_check_sha1(token, secret, digits...) __ANERI_EXT(__aneri_totp_check_sha1, "byond:totp_check_sha1")(token, secret, digits)
 /* This comment bypasses grep checks */ var/static/__aneri_totp_check_sha1
 
@@ -1333,7 +1333,7 @@
 /// * skew - (optional) How many steps before or after now still count, default 1. Covers clock drift.
 /// * step - (optional) Seconds each code lasts, default 30.
 ///
-/// Rust: `fn totp_check_sha256(token: String, secret: String, digits: Option<usize>, skew: Option<u8>, step: Option<u64>) -> Option<bool>`
+/// Rust: `fn totp_check_sha256(token: &str, secret: String, digits: Option<usize>, skew: Option<u8>, step: Option<u64>) -> Option<bool>`
 #define aneri_totp_check_sha256(token, secret, digits...) __ANERI_EXT(__aneri_totp_check_sha256, "byond:totp_check_sha256")(token, secret, digits)
 /* This comment bypasses grep checks */ var/static/__aneri_totp_check_sha256
 
@@ -1347,7 +1347,7 @@
 /// * skew - (optional) How many steps before or after now still count, default 1. Covers clock drift.
 /// * step - (optional) Seconds each code lasts, default 30.
 ///
-/// Rust: `fn totp_check_sha512(token: String, secret: String, digits: Option<usize>, skew: Option<u8>, step: Option<u64>) -> Option<bool>`
+/// Rust: `fn totp_check_sha512(token: &str, secret: String, digits: Option<usize>, skew: Option<u8>, step: Option<u64>) -> Option<bool>`
 #define aneri_totp_check_sha512(token, secret, digits...) __ANERI_EXT(__aneri_totp_check_sha512, "byond:totp_check_sha512")(token, secret, digits)
 /* This comment bypasses grep checks */ var/static/__aneri_totp_check_sha512
 
@@ -1394,33 +1394,33 @@
 /// Seconds since 1970 in UTC, with microseconds, like `1763500000.123456`.
 /// It's text because a DM number can't hold that many digits.
 ///
-/// Rust: `fn unix_timestamp() -> String`
+/// Rust: `fn unix_timestamp() -> ByondValue`
 #define aneri_unix_timestamp(...) __ANERI_EXT(__aneri_unix_timestamp, "byond:unix_timestamp")()
 /* This comment bypasses grep checks */ var/static/__aneri_unix_timestamp
 
 /// Decodes a URL-encoded string, turning `+` into a space.
 /// Never fails: bad `%` sequences are left as they are.
 ///
-/// Rust: `fn url_decode(encoded: String) -> String`
+/// Rust: `fn url_decode(encoded: &str) -> ByondValue`
 #define aneri_url_decode(encoded) __ANERI_EXT(__aneri_url_decode, "byond:url_decode")(encoded)
 /* This comment bypasses grep checks */ var/static/__aneri_url_decode
 
 /// Encodes text for a URL query string or form body.
 /// Spaces become `+`.
 ///
-/// Rust: `fn url_encode(data: String) -> String`
+/// Rust: `fn url_encode(data: &[u8]) -> ByondValue`
 #define aneri_url_encode(data) __ANERI_EXT(__aneri_url_encode, "byond:url_encode")(data)
 /* This comment bypasses grep checks */ var/static/__aneri_url_encode
 
 /// A random UUID, like `67e55044-10b1-426f-9247-bb680e5fe0c8`.
 ///
-/// Rust: `fn uuid_v4() -> String`
+/// Rust: `fn uuid_v4() -> ByondValue`
 #define aneri_uuid_v4(...) __ANERI_EXT(__aneri_uuid_v4, "byond:uuid_v4")()
 /* This comment bypasses grep checks */ var/static/__aneri_uuid_v4
 
 /// A UUID that starts with the current time,
 /// so newer ones sort after older ones.
 ///
-/// Rust: `fn uuid_v7() -> String`
+/// Rust: `fn uuid_v7() -> ByondValue`
 #define aneri_uuid_v7(...) __ANERI_EXT(__aneri_uuid_v7, "byond:uuid_v7")()
 /* This comment bypasses grep checks */ var/static/__aneri_uuid_v7

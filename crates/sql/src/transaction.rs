@@ -2,7 +2,7 @@
 use crate::{
 	batch,
 	query::{self, Arguments, Failure, Outcome, Output, Request},
-	report::{Forgotten, Report},
+	report::{Forgotten, QueryId, Report},
 };
 use aneri_core::ByondSlotMap;
 use mysql_async::{Pool, Transaction, TxOpts};
@@ -17,8 +17,8 @@ const ROLLBACK_LIMIT: Duration = Duration::from_secs(5);
 pub(crate) static TRANSACTIONS: ByondSlotMap<UnboundedSender<Command>> = ByondSlotMap::new();
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 
-pub(crate) fn next_id() -> String {
-	format!("t{}", NEXT_ID.fetch_add(1, Ordering::Relaxed))
+pub(crate) fn next_id() -> QueryId {
+	QueryId::Transaction(NEXT_ID.fetch_add(1, Ordering::Relaxed))
 }
 
 pub(crate) enum Reply {

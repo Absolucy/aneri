@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
-use aho_corasick::{AhoCorasick, AhoCorasickBuilder, Input, Match, MatchKind};
+use aho_corasick::{AhoCorasick, AhoCorasickBuilder, FindIter, Input, Match, MatchKind};
 use aneri_core::{ByondSlotKey, ByondSlotMap};
 use meowtonin::{ByondError, ByondResult, ByondValue, ToByond, byond_fn};
+use std::borrow::Cow;
 
 struct Replacer {
 	automaton: AhoCorasick,
@@ -11,25 +12,50 @@ struct Replacer {
 	whole_words: bool,
 }
 
-impl Replacer {
-	fn find_iter<'a>(&'a self, haystack: &'a str) -> Box<dyn Iterator<Item = Match> + 'a> {
-		if !self.whole_words {
-			return Box::new(self.automaton.find_iter(haystack));
-		}
-		let mut at = 0;
-		Box::new(std::iter::from_fn(move || {
-			while at < haystack.len() {
-				let found = self
-					.automaton
-					.find(Input::new(haystack).span(at..haystack.len()))?;
-				if is_whole_word(haystack, &found) {
-					at = found.end();
-					return Some(found);
+enum Matches<'a> {
+	Direct(FindIter<'a, 'a>),
+	WholeWords {
+		automaton: &'a AhoCorasick,
+		haystack: &'a str,
+		at: usize,
+	},
+}
+
+impl Iterator for Matches<'_> {
+	type Item = Match;
+
+	fn next(&mut self) -> Option<Self::Item> {
+		match self {
+			Self::Direct(iter) => iter.next(),
+			Self::WholeWords {
+				automaton,
+				haystack,
+				at,
+			} => {
+				while *at < haystack.len() {
+					let found = automaton.find(Input::new(*haystack).span(*at..haystack.len()))?;
+					if is_whole_word(haystack, &found) {
+						*at = found.end();
+						return Some(found);
+					}
+					*at = found.start() + 1;
 				}
-				at = found.start() + 1;
+				None
 			}
-			None
-		}))
+		}
+	}
+}
+
+impl Replacer {
+	fn find_iter<'a>(&'a self, haystack: &'a str) -> Matches<'a> {
+		if !self.whole_words {
+			return Matches::Direct(self.automaton.find_iter(haystack));
+		}
+		Matches::WholeWords {
+			automaton: &self.automaton,
+			haystack,
+			at: 0,
+		}
 	}
 
 	fn is_match(&self, haystack: &str) -> bool {
@@ -39,19 +65,22 @@ impl Replacer {
 		self.find_iter(haystack).next().is_some()
 	}
 
-	fn replace(&self, haystack: &str, replacements: &[String]) -> String {
-		if !self.whole_words {
-			return self.automaton.replace_all(haystack, replacements);
-		}
-		let mut out = String::with_capacity(haystack.len());
-		let mut last = 0;
-		for found in self.find_iter(haystack) {
+	fn replace<'a>(&self, haystack: &'a str, replacements: &[String]) -> Cow<'a, str> {
+		let mut matches = self.find_iter(haystack);
+		let Some(first) = matches.next() else {
+			return Cow::Borrowed(haystack);
+		};
+		let mut out = String::with_capacity(haystack.len() + 1);
+		out.push_str(&haystack[..first.start()]);
+		out.push_str(&replacements[first.pattern().as_usize()]);
+		let mut last = first.end();
+		for found in matches {
 			out.push_str(&haystack[last..found.start()]);
 			out.push_str(&replacements[found.pattern().as_usize()]);
 			last = found.end();
 		}
 		out.push_str(&haystack[last..]);
-		out
+		Cow::Owned(out)
 	}
 }
 
@@ -95,11 +124,11 @@ fn parse_match_kind(kind: Option<&str>) -> ByondResult<MatchKind> {
 pub fn acreplace_new(
 	src: &ByondValue,
 	replacements: Vec<(String, Option<String>)>,
-	match_kind: Option<String>,
+	match_kind: Option<&str>,
 	ascii_case_insensitive: Option<bool>,
 	whole_words: Option<bool>,
 ) -> ByondResult<()> {
-	let match_kind = parse_match_kind(match_kind.as_deref())?;
+	let match_kind = parse_match_kind(match_kind)?;
 	let (patterns, replacements): (Vec<String>, Vec<String>) = replacements
 		.into_iter()
 		.map(|(pattern, replacement)| (pattern, replacement.unwrap_or_default()))
@@ -132,29 +161,31 @@ pub fn acreplace_del(key_high: f32, key_low: f32) -> bool {
 /// Whether `haystack` contains any of the patterns.
 /// Null if the `/datum/acreplace` was deleted.
 #[byond_fn(name = "aneri_raw_acreplace_is_match")]
-pub fn acreplace_is_match(key_high: f32, key_low: f32, haystack: String) -> Option<bool> {
+pub fn acreplace_is_match(key_high: f32, key_low: f32, haystack: &str) -> Option<bool> {
 	INSTANCES.with(ByondSlotKey::from_halves(key_high, key_low), |replacer| {
-		replacer.is_match(&haystack)
+		replacer.is_match(haystack)
 	})
 }
 
 /// Every non-overlapping match in `haystack`, in order, as `/datum/acreplace_match`.
 /// Null if the `/datum/acreplace` was deleted.
 #[byond_fn(name = "aneri_raw_acreplace_find")]
-pub fn acreplace_find(key_high: f32, key_low: f32, haystack: String) -> ByondResult<ByondValue> {
+pub fn acreplace_find(key_high: f32, key_low: f32, haystack: &str) -> ByondResult<ByondValue> {
 	let found = INSTANCES.with(
 		ByondSlotKey::from_halves(key_high, key_low),
 		|replacer| -> ByondResult<ByondValue> {
-			let list = ByondValue::new_list()?;
-			for found in replacer.find_iter(&haystack) {
-				let pattern = replacer.patterns[found.pattern().as_usize()].to_byond()?;
-				let text = (&haystack[found.start()..found.end()]).to_byond()?;
+			let mut results = Vec::new();
+			for found in replacer.find_iter(haystack) {
+				let pattern =
+					ByondValue::new_string(&replacer.patterns[found.pattern().as_usize()]);
+				let text = ByondValue::new_string(&haystack[found.start()..found.end()]);
 				let start = (found.start() + 1).to_byond()?;
 				let end = (found.end() + 1).to_byond()?;
-				let found = ByondValue::new("/datum/acreplace_match", [pattern, text, start, end])?;
-				list.push_list(found)?;
+				results.push(ByondValue::new("/datum/acreplace_match", [
+					pattern, text, start, end,
+				])?);
 			}
-			Ok(list)
+			results.to_byond()
 		},
 	);
 	found.unwrap_or(Ok(ByondValue::NULL))
@@ -163,9 +194,13 @@ pub fn acreplace_find(key_high: f32, key_low: f32, haystack: String) -> ByondRes
 /// Replaces every match in `haystack` with the replacement given for its pattern in `New()`.
 /// Null if the `/datum/acreplace` was deleted.
 #[byond_fn(name = "aneri_raw_acreplace_replace")]
-pub fn acreplace_replace(key_high: f32, key_low: f32, haystack: String) -> Option<String> {
+pub fn acreplace_replace<'a>(
+	key_high: f32,
+	key_low: f32,
+	haystack: &'a str,
+) -> Option<Cow<'a, str>> {
 	INSTANCES.with(ByondSlotKey::from_halves(key_high, key_low), |replacer| {
-		replacer.replace(&haystack, &replacer.replacements)
+		replacer.replace(haystack, &replacer.replacements)
 	})
 }
 
@@ -173,12 +208,12 @@ pub fn acreplace_replace(key_high: f32, key_low: f32, haystack: String) -> Optio
 /// same order as the patterns. Runtimes if the list is not exactly as long as the pattern list.
 /// Null if the `/datum/acreplace` was deleted.
 #[byond_fn(name = "aneri_raw_acreplace_replace_with")]
-pub fn acreplace_replace_with(
+pub fn acreplace_replace_with<'a>(
 	key_high: f32,
 	key_low: f32,
-	haystack: String,
+	haystack: &'a str,
 	replacements: Vec<String>,
-) -> ByondResult<Option<String>> {
+) -> ByondResult<Option<Cow<'a, str>>> {
 	INSTANCES
 		.with(ByondSlotKey::from_halves(key_high, key_low), |replacer| {
 			let expected = replacer.automaton.patterns_len();
@@ -188,7 +223,53 @@ pub fn acreplace_replace_with(
 					replacements.len()
 				))));
 			}
-			Ok(replacer.replace(&haystack, &replacements))
+			Ok(replacer.replace(haystack, &replacements))
 		})
 		.transpose()
+}
+
+#[cfg(test)]
+mod tests {
+	use super::{Replacer, parse_match_kind};
+	use aho_corasick::AhoCorasickBuilder;
+	use std::borrow::Cow;
+
+	fn make(pairs: &[(&str, &str)], whole_words: bool) -> Replacer {
+		let patterns: Vec<String> = pairs.iter().map(|(p, _)| (*p).to_owned()).collect();
+		let replacements: Vec<String> = pairs.iter().map(|(_, r)| (*r).to_owned()).collect();
+		let automaton = AhoCorasickBuilder::new()
+			.match_kind(parse_match_kind(None).unwrap())
+			.build(&patterns)
+			.unwrap();
+		Replacer {
+			automaton,
+			patterns,
+			replacements,
+			whole_words,
+		}
+	}
+
+	#[test]
+	fn replace_borrows_when_unchanged() {
+		let rep = make(&[("cat", "dog")], false);
+		assert!(matches!(
+			rep.replace("no pets here", &rep.replacements),
+			Cow::Borrowed("no pets here")
+		));
+		assert_eq!(rep.replace("cat and cat", &rep.replacements), "dog and dog");
+	}
+
+	#[test]
+	fn whole_words_skips_substrings() {
+		let rep = make(&[("shion", "nyan")], true);
+		assert!(!rep.is_match("fashion"));
+		assert!(matches!(
+			rep.replace("fashion", &rep.replacements),
+			Cow::Borrowed("fashion")
+		));
+		assert_eq!(
+			rep.replace("fashion and shion's", &rep.replacements),
+			"fashion and nyan's"
+		);
+	}
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-use super::global;
+use super::with_global;
 use crate::shared;
 use meowtonin::byond_fn;
 use rand::RngExt;
@@ -10,7 +10,7 @@ pub fn random_byte(
 	/// Use the slower, cryptographically secure generator, default false.
 	secure: Option<bool>,
 ) -> u8 {
-	global(secure).random()
+	with_global!(secure, |rng| rng.random())
 }
 
 /// A random number from 0 up to, but not including, 1.
@@ -19,7 +19,7 @@ pub fn random_float(
 	/// Use the slower, cryptographically secure generator, default false.
 	secure: Option<bool>,
 ) -> f32 {
-	global(secure).random()
+	with_global!(secure, |rng| rng.random())
 }
 
 /// A random whole number from 0 to 4294967295.
@@ -29,7 +29,7 @@ pub fn random_int_unsigned(
 	/// Use the slower, cryptographically secure generator, default false.
 	secure: Option<bool>,
 ) -> f32 {
-	global(secure).random::<u32>() as f32
+	with_global!(secure, |rng| rng.random::<u32>() as f32)
 }
 
 /// A random whole number from -2147483648 to 2147483647.
@@ -39,7 +39,7 @@ pub fn random_int_signed(
 	/// Use the slower, cryptographically secure generator, default false.
 	secure: Option<bool>,
 ) -> f32 {
-	global(secure).random::<i32>() as f32
+	with_global!(secure, |rng| rng.random::<i32>() as f32)
 }
 
 /// A random whole number from `min` to `max`, both included.
@@ -52,7 +52,9 @@ pub fn random_range_int_unsigned(
 	/// Use the slower, cryptographically secure generator, default false.
 	secure: Option<bool>,
 ) -> u32 {
-	shared::random_range_int_unsigned(&mut global(secure), min, max)
+	with_global!(secure, |rng| {
+		shared::random_range_int_unsigned(rng, min, max)
+	})
 }
 
 /// A random whole number from `min` to `max`, both included.
@@ -65,5 +67,7 @@ pub fn random_range_int_signed(
 	/// Use the slower, cryptographically secure generator, default false.
 	secure: Option<bool>,
 ) -> i32 {
-	shared::random_range_int_signed(&mut global(secure), min, max)
+	with_global!(secure, |rng| {
+		shared::random_range_int_signed(rng, min, max)
+	})
 }

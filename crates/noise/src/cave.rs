@@ -183,7 +183,7 @@ fn generate(
 	for _ in 0..settings.ca_steps {
 		grid.step(settings.birth_limit, settings.survival_limit);
 	}
-	remove_islands(&mut grid);
+	grid.remove_islands();
 	grid
 }
 
@@ -374,50 +374,6 @@ fn paint(grid: &mut Grid, x: usize, y: usize, size: usize) {
 		for x in x..(x + size).min(grid.width) {
 			if grid.get(x, y) != Cell::FixedWall {
 				grid.set(x, y, Cell::FixedFloor);
-			}
-		}
-	}
-}
-
-/// Walls off every floor that has no path to a fixed floor (room, corridor or open prefab).
-/// Floor reaching a fixed floor is kept whole, so natural caves around prefabs survive.
-fn remove_islands(grid: &mut Grid) {
-	let (width, height) = (grid.width, grid.height);
-	let mut reached = vec![false; width * height];
-	let mut stack = Vec::new();
-	for y in 0..height {
-		for x in 0..width {
-			if grid.get(x, y) == Cell::FixedFloor {
-				reached[y * width + x] = true;
-				stack.push((x, y));
-			}
-		}
-	}
-	// nothing fixed to anchor to, so there is no telling which floor is an island
-	if stack.is_empty() {
-		return;
-	}
-
-	while let Some((x, y)) = stack.pop() {
-		let neighbors = [
-			(x.wrapping_sub(1), y),
-			(x + 1, y),
-			(x, y.wrapping_sub(1)),
-			(x, y + 1),
-		];
-		for (nx, ny) in neighbors {
-			if nx < width && ny < height && !reached[ny * width + nx] && grid.get(nx, ny).is_floor()
-			{
-				reached[ny * width + nx] = true;
-				stack.push((nx, ny));
-			}
-		}
-	}
-
-	for y in 0..height {
-		for x in 0..width {
-			if !reached[y * width + x] && grid.get(x, y) == Cell::Floor {
-				grid.set(x, y, Cell::Wall);
 			}
 		}
 	}

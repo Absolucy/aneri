@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-use super::INSTANCES;
+use super::{INSTANCES, dispatcher::dispatch_rng};
 use crate::shared;
 use aneri_core::ByondSlotKey;
 use meowtonin::byond_fn;
@@ -9,7 +9,7 @@ use meowtonin::byond_fn;
 #[byond_fn(name = "aneri_raw_instanced_prob")]
 pub fn instanced_prob(key_high: f32, key_low: f32, probability: f64) -> Option<bool> {
 	INSTANCES.with_mut(ByondSlotKey::from_halves(key_high, key_low), |rng| {
-		shared::prob(rng, probability)
+		dispatch_rng!(rng, |rng| shared::prob(rng, probability))
 	})
 }
 
@@ -23,6 +23,6 @@ pub fn instanced_prob_ratio(
 	denominator: u32,
 ) -> Option<bool> {
 	INSTANCES.with_mut(ByondSlotKey::from_halves(key_high, key_low), |rng| {
-		shared::prob_ratio(rng, numerator, denominator)
+		dispatch_rng!(rng, |rng| shared::prob_ratio(rng, numerator, denominator))
 	})
 }

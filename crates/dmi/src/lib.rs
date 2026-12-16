@@ -5,9 +5,10 @@ mod metadata;
 use image::{DynamicImage, ImageFormat, imageops::FilterType};
 use meowtonin::{ByondError, ByondResult, byond_fn};
 use std::{
+	fmt::Write as _,
 	fs::{File, create_dir_all},
 	io::{BufReader, BufWriter},
-	path::{Path, PathBuf},
+	path::Path,
 };
 
 const METADATA_KEYWORD: &str = "Description";
@@ -16,9 +17,9 @@ const METADATA_KEYWORD: &str = "Description";
 /// The output is always 8-bit RGBA, so a paletted file gets bigger.
 /// Runtimes if the file can't be read or written.
 #[byond_fn]
-pub fn dmi_strip_metadata(path: PathBuf) -> ByondResult<()> {
-	let image = read_image(&path)?.into_rgba8();
-	write_rgba_png(&path, image.width(), image.height(), &image, None)
+pub fn dmi_strip_metadata(path: &Path) -> ByondResult<()> {
+	let image = read_image(path)?.into_rgba8();
+	write_rgba_png(path, image.width(), image.height(), &image, None)
 }
 
 /// Writes a new PNG from a string of pixels, left to right then top to bottom.
@@ -26,8 +27,8 @@ pub fn dmi_strip_metadata(path: PathBuf) -> ByondResult<()> {
 /// Creates any missing folders on the way to `path`.
 /// Runtimes if a pixel is malformed or there aren't exactly `width * height` of them.
 #[byond_fn]
-pub fn dmi_create_png(path: PathBuf, width: u32, height: u32, data: String) -> ByondResult<()> {
-	let rgba = parse_pixels(&data)?;
+pub fn dmi_create_png(path: &Path, width: u32, height: u32, data: &str) -> ByondResult<()> {
+	let rgba = parse_pixels(data)?;
 	if width == 0 || height == 0 || u64::from(width) * u64::from(height) * 4 != rgba.len() as u64 {
 		return Err(error_message(format!(
 			"expected {width}x{height} pixels, got {}",
@@ -37,7 +38,7 @@ pub fn dmi_create_png(path: PathBuf, width: u32, height: u32, data: String) -> B
 	if let Some(folder) = path.parent() {
 		create_dir_all(folder).map_err(ByondError::boxed)?;
 	}
-	write_rgba_png(&path, width, height, &rgba, None)
+	write_rgba_png(path, width, height, &rgba, None)
 }
 
 /// Resizes a PNG or DMI and saves it over the original file.
@@ -46,17 +47,17 @@ pub fn dmi_create_png(path: PathBuf, width: u32, height: u32, data: String) -> B
 /// Runtimes if the file can't be read or written.
 #[byond_fn]
 pub fn dmi_resize_png(
-	path: PathBuf,
+	path: &Path,
 	width: u32,
 	height: u32,
 	/// One of the `ANERI_RESIZE_*` defines:
 	/// `catmull`, `triangle`, `gaussian` or `lanczos3`.
 	/// Anything else is nearest-neighbor.
-	filter: Option<String>,
+	filter: Option<&str>,
 ) -> ByondResult<()> {
-	let metadata = read_metadata(&path)?;
-	let image = read_image(&path)?;
-	let filter = match filter.as_deref() {
+	let metadata = read_metadata(path)?;
+	let image = read_image(path)?;
+	let filter = match filter {
 		Some("catmull") => FilterType::CatmullRom,
 		Some("triangle") => FilterType::Triangle,
 		Some("gaussian") => FilterType::Gaussian,
@@ -75,7 +76,7 @@ pub fn dmi_resize_png(
 	let image = image
 		.resize_exact(sheet_width, sheet_height, filter)
 		.into_rgba8();
-	write_rgba_png(&path, sheet_width, sheet_height, &image, metadata)
+	write_rgba_png(path, sheet_width, sheet_height, &image, metadata)
 }
 
 fn read_image(path: &Path) -> ByondResult<DynamicImage> {
@@ -108,24 +109,45 @@ fn write_rgba_png(
 	writer.finish().map_err(ByondError::boxed)
 }
 
+#[inline]
+fn hex_nibble(byte: u8) -> Option<u8> {
+	match byte {
+		b'0'..=b'9' => Some(byte - b'0'),
+		b'a'..=b'f' => Some(byte - b'a' + 10),
+		b'A'..=b'F' => Some(byte - b'A' + 10),
+		_ => None,
+	}
+}
+
+#[inline]
+fn hex_byte(high: u8, low: u8) -> Option<u8> {
+	Some((hex_nibble(high)? << 4) | hex_nibble(low)?)
+}
+
 fn parse_pixels(data: &str) -> ByondResult<Vec<u8>> {
-	let mut rgba = Vec::new();
+	let mut rgba = Vec::with_capacity((data.len() / 7).saturating_mul(4));
 	for pixel in data.split('#').skip(1) {
-		let digits = pixel
-			.chars()
-			.map(|digit| {
-				digit
-					.to_digit(16)
-					.and_then(|digit| u8::try_from(digit).ok())
-			})
-			.collect::<Option<Vec<u8>>>()
-			.filter(|digits| matches!(digits.len(), 6 | 8))
-			.ok_or_else(|| error_message(format!("invalid pixel \"#{pixel}\"")))?;
-		let (pairs, _) = digits.as_chunks::<2>();
-		rgba.extend(pairs.iter().map(|&[high, low]| (high << 4) | low));
-		if digits.len() == 6 {
-			rgba.push(u8::MAX);
+		let channels = match pixel.as_bytes() {
+			[r1, r2, g1, g2, b1, b2] => (|| {
+				Some([
+					hex_byte(*r1, *r2)?,
+					hex_byte(*g1, *g2)?,
+					hex_byte(*b1, *b2)?,
+					u8::MAX,
+				])
+			})(),
+			[r1, r2, g1, g2, b1, b2, a1, a2] => (|| {
+				Some([
+					hex_byte(*r1, *r2)?,
+					hex_byte(*g1, *g2)?,
+					hex_byte(*b1, *b2)?,
+					hex_byte(*a1, *a2)?,
+				])
+			})(),
+			_ => None,
 		}
+		.ok_or_else(|| error_message(format!("invalid pixel \"#{pixel}\"")))?;
+		rgba.extend_from_slice(&channels);
 	}
 	Ok(rgba)
 }
@@ -171,13 +193,40 @@ fn frame_size(metadata: &str, key: &str) -> ByondResult<u32> {
 }
 
 fn set_frame_size(metadata: &str, width: u32, height: u32) -> String {
-	metadata
-		.split('\n')
-		.map(|line| match line.trim() {
-			trimmed if trimmed.starts_with("width = ") => format!("\twidth = {width}"),
-			trimmed if trimmed.starts_with("height = ") => format!("\theight = {height}"),
-			_ => line.to_owned(),
-		})
-		.collect::<Vec<_>>()
-		.join("\n")
+	let mut out = String::with_capacity(metadata.len() + 16);
+	for (idx, line) in metadata.split('\n').enumerate() {
+		if idx > 0 {
+			out.push('\n');
+		}
+		let trimmed = line.trim();
+		if trimmed.starts_with("width = ") {
+			let _ = write!(out, "\twidth = {width}");
+		} else if trimmed.starts_with("height = ") {
+			let _ = write!(out, "\theight = {height}");
+		} else {
+			out.push_str(line);
+		}
+	}
+	out
+}
+
+#[cfg(test)]
+mod tests {
+	use super::{parse_pixels, set_frame_size};
+
+	#[test]
+	fn parses_rgb_and_rgba_pixels() {
+		assert_eq!(parse_pixels("#ff0000#00FF8040").unwrap(), vec![
+			255, 0, 0, 255, 0, 255, 128, 64
+		]);
+		assert!(parse_pixels("#fff").is_err());
+		assert!(parse_pixels("#gggggg").is_err());
+	}
+
+	#[test]
+	fn rewrites_frame_size_preserving_lines() {
+		let input = "# BEGIN DMI\nversion = 4.0\n\twidth = 32\n\theight = 32\n# END DMI\n";
+		let expected = "# BEGIN DMI\nversion = 4.0\n\twidth = 64\n\theight = 48\n# END DMI\n";
+		assert_eq!(set_frame_size(input, 64, 48), expected);
+	}
 }

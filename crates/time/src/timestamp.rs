@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use chrono::{FixedOffset, Local, Offset, Utc};
-use meowtonin::byond_fn;
+use meowtonin::{ByondValue, byond_fn};
 use std::{
 	cell::Cell,
 	time::{Instant, SystemTime, UNIX_EPOCH},
@@ -23,7 +23,7 @@ use time::{OffsetDateTime, format_description::BorrowedFormatItem};
 /// Seconds since 1970 in UTC, with microseconds, like `1763500000.123456`.
 /// It's text because a DM number can't hold that many digits.
 #[byond_fn]
-pub fn unix_timestamp() -> String {
+pub fn unix_timestamp() -> ByondValue {
 	let duration = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
 	let secs = duration.as_secs();
 	let mut micros = duration.subsec_micros();
@@ -55,7 +55,7 @@ pub fn unix_timestamp() -> String {
 	}
 	pos += 6;
 
-	unsafe { String::from_utf8_unchecked(buffer[..pos].to_vec()) }
+	ByondValue::new_string(&buffer[..pos])
 }
 
 static TIMESTAMP_FORMATTER: &[BorrowedFormatItem] = time::macros::format_description!(
@@ -65,10 +65,12 @@ static TIMESTAMP_FORMATTER: &[BorrowedFormatItem] = time::macros::format_descrip
 /// The current UTC time, like `2026-11-19 14:03:27.512`.
 /// Same format as the timestamps in `aneri_log_write`.
 #[byond_fn]
-pub fn human_readable_timestamp() -> String {
-	OffsetDateTime::now_utc()
-		.format(TIMESTAMP_FORMATTER)
-		.unwrap_or_else(|_| unreachable!("invalid formatter?"))
+pub fn human_readable_timestamp() -> ByondValue {
+	ByondValue::new_string_with(|writer| {
+		OffsetDateTime::now_utc()
+			.format_into(writer, TIMESTAMP_FORMATTER)
+			.unwrap_or_else(|_| unreachable!("invalid formatter?"));
+	})
 }
 
 #[gnu2_tls::gnu2_tls]
@@ -95,19 +97,16 @@ fn local_offset() -> FixedOffset {
 #[byond_fn]
 pub fn format_timestamp(
 	/// The codes are listed in the `chrono` crate's `strftime` docs.
-	format: String,
+	format: &str,
 	/// Hours from UTC, like -5.
 	/// Null uses the server's own time zone.
 	offset: Option<i32>,
-) -> Option<String> {
+) -> Option<ByondValue> {
 	let timezone = match offset {
 		Some(offset) => FixedOffset::east_opt(offset * 3600)?,
 		None => local_offset(),
 	};
-	Some(
-		Utc::now()
-			.with_timezone(&timezone)
-			.format(&format)
-			.to_string(),
-	)
+	Some(ByondValue::from_display(
+		Utc::now().with_timezone(&timezone).format(format),
+	))
 }
